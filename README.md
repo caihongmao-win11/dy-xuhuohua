@@ -12,7 +12,7 @@
 <p align="center">
   <img alt="Android" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Java" src="https://img.shields.io/badge/Java-17-orange?logo=openjdk&logoColor=white">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.0-3482FF">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.1-3482FF">
   <img alt="Package" src="https://img.shields.io/badge/package-com.rainbowcat.dyxuhuohua-555">
   <img alt="APK" src="https://img.shields.io/badge/APK-~120_KB-brightgreen">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-blue">
@@ -49,8 +49,10 @@ App 会自动回到聊天列表顶部，一页一页向下翻页扫描带火花�
 | 🕒 **每日定时 + 随机延迟** | 精确闹钟到点触发，支持 0–180 分钟随机延迟，开机 / 应用更新后自动恢复 |
 | 🔓 **锁屏直接执行** | 任务页显示在锁屏之上并自动亮屏，无需解锁即可完成任务 |
 | ✍️ **本地 / AI 双文案** | 本地备用文案随机抽取；可选 OpenAI 兼容接口生成文案，失败自动回退本地文案 |
-| 🎨 **HyperOS / MIUIX 风格** | 浅灰背景 + 大圆角卡片 + `#3482FF` 主题蓝，主界面 / 登录页 / 任务页均为竖屏手机样式 |
-| 🪶 **轻量无第三方依赖** | 仅使用 Android Framework / WebView 与系统自带 `org.json`，APK 约 120 KB |
+| 🎨 **HyperOS / MIUIX 风格** | 浅灰背景 + 大圆角卡片 + `#3482FF` 主题蓝，首页 / 登录页 / 任务页 / 设置页统一视觉 |
+| 🧭 **底部导航栏 + 设置页** | 首页 / 设置双入口；设置页集成关于软件、快速说明、官网、GitHub、作者信息、关闭按钮与更新日志 |
+| 🔄 **GitHub 更新检查** | 支持「每次打开软件检测更新」开关，也可手动检查；显示最新发行版、发布日期与完整更新日志，发现新版本首页横幅提示 |
+| 🪶 **轻量无第三方依赖** | 仅使用 Android Framework / WebView 与系统自带 `org.json`，APK 约 130 KB |
 
 ---
 
@@ -58,7 +60,8 @@ App 会自动回到聊天列表顶部，一页一页向下翻页扫描带火花�
 
 | 页面 | 布局与作用 |
 | --- | --- |
-| **主界面** | 顶部状态卡片（登录 / 定时 / 立刻测试）、自动识别与文案、自动任务、运行权限、最近一次任务与日志；底部固定「保存设置」 |
+| **首页** | 底部导航「首页 / 设置」；顶部状态卡片（登录 / 定时 / 立刻测试）、自动识别与文案、自动任务、运行权限、最近一次任务与日志；底部固定「保存设置」 |
+| **设置页** | 顶部「关闭」按钮返回首页；包含版本更新卡片（检查更新 / 最新版本 / 更新日志 / 每次启动检测开关）、关于软件、快速使用说明、官网与使用说明入口、作者信息 |
 | **登录页** | 竖屏双卡片结构：上方说明与实时状态，下方手机号 / 获取验证码 / 验证码 / 登录表单；支持二次验证官方页面扫码与「重试加载」 |
 | **任务页** | 顶部状态栏 + 上方抖音桌面聊天页缩略实时预览 + 下方实时滚动运行日志；任务在锁屏上直接显示 |
 
@@ -73,7 +76,7 @@ App 会自动回到聊天列表顶部，一页一页向下翻页扫描带火花�
 
 ### 1. 安装
 
-1. 下载 `dy-xuhuohua-v1.0.apk` 并传到 Android 手机（需允许「安装未知来源应用」）。
+1. 下载 `dy-xuhuohua-v1.1.apk` 并传到 Android 手机（需允许「安装未知来源应用」）。
 2. 项目包名为 `com.rainbowcat.dyxuhuohua`，与旧版 `com.rainbowcat.sparkkeeper` 是两个独立应用；如曾安装旧版，建议先卸载，避免桌面出现两个同名图标。
 3. 首次打开允许通知权限。
 
@@ -91,6 +94,7 @@ App 会自动回到聊天列表顶部，一页一页向下翻页扫描带火花�
 3. **AI 文案生成（可选）**：展开卡片填写 API Key、API 地址与模型名；不填 Key 只使用本地文案。
 4. **自动任务**：打开「启用每日自动发送」，设置发送时间与 0–180 分钟随机延迟。
 5. 点底部固定按钮 **「保存设置」**。
+6. 底部导航进入 **「设置」**：可查看软件信息、使用说明、官网、作者信息；打开「每次打开软件检测更新」后，每次启动会自动检查 GitHub 最新版本与更新日志，也可点「检查更新」手动检查。
 
 ### 4. 开启必要权限
 
@@ -227,7 +231,7 @@ sequenceDiagram
 
 - 不申请无障碍服务，不读取屏幕节点，不收集或上传任何用户数据。
 - 登录 Cookie 仅保存在本机 WebView；设置和 API Key 仅保存在 App 私有 SharedPreferences（`allowBackup=false`）。
-- 联网仅访问抖音网页版（`www.douyin.com`）以及你主动配置的文案 API 地址。
+- 联网仅访问抖音网页版（`www.douyin.com`）、你主动配置的文案 API 地址，以及在设置中检查更新时访问的 GitHub API / Releases 公开信息（不发送任何用户数据）。
 - 登录页只拦截拖慢加载的 applog 统计脚本，不影响官方登录与风控请求。
 
 ---
@@ -237,10 +241,10 @@ sequenceDiagram
 - **应用名**：续火花助手
 - **项目名 / 仓库名**：`dy-xuhuohua`
 - **包名**：`com.rainbowcat.dyxuhuohua`
-- **版本**：v1.0（`versionCode=1`）
+- **版本**：v1.1（`versionCode=2`）
 - **最低系统**：Android 8.0（API 26）
 - **目标 SDK**：Android 14（API 34）
-- **APK 大小**：约 120 KB（含多密度图标，无第三方 SDK）
+- **APK 大小**：约 130 KB（含多密度图标与矢量图标，无第三方 SDK）
 - **签名状态**：已使用 v2 / v3 签名方案签名
 
 > 与旧版 `com.rainbowcat.sparkkeeper` 是两个独立应用；升级安装新包后需要重新用手机号验证码登录一次。
@@ -273,7 +277,9 @@ dy-xuhuohua/
 │       │   ├── sms_login.js             # 官方登录弹窗验证码登录控制脚本
 │       │   └── spark_web.js             # 火花会话自动识别与发送脚本
 │       ├── java/com/rainbowcat/dyxuhuohua/
-│       │   ├── MainActivity.java        # 主界面、设置与权限引导
+│       │   ├── MainActivity.java        # 首页、底部导航与权限引导
+│       │   ├── SettingsPage.java        # 设置页：关于、说明、官网、作者与更新日志
+│       │   ├── UpdateChecker.java       # GitHub Releases 更新检查与 Atom 备用源
 │       │   ├── DouyinWebActivity.java   # 竖屏手机号验证码登录页
 │       │   ├── WebTaskActivity.java     # 锁屏任务页与自动发送调度
 │       │   ├── WebViewSetup.java        # WebView 桌面视口 / UA 伪装 / Cookie
@@ -284,6 +290,7 @@ dy-xuhuohua/
 │       │   ├── TaskLog.java             # 运行日志
 │       │   └── TaskNotifier.java        # 系统通知
 │       └── res/
+│           ├── drawable/                 # 底部导航与设置页矢量图标
 │           ├── mipmap-mdpi/ic_launcher.png
 │           ├── mipmap-hdpi/ic_launcher.png
 │           ├── mipmap-xhdpi/ic_launcher.png
@@ -301,7 +308,8 @@ dy-xuhuohua/
 
 | 模块 | 文件 | 职责 |
 | --- | --- | --- |
-| 界面与配置 | `MainActivity.java` | 设置界面、权限引导、登录状态 / 定时状态与日志展示 |
+| 界面与配置 | `MainActivity.java` | 首页、底部导航、权限引导、登录状态 / 定时状态与日志展示 |
+| 设置与更新 | `SettingsPage.java` / `UpdateChecker.java` | 设置页、关于与作者信息、检查更新、最新版本与更新日志展示 |
 | 手机号登录 | `DouyinWebActivity.java` | MIUIX 竖屏登录页：手机号 / 验证码输入、状态机、轮询 Cookie |
 | 官方弹窗控制 | `assets/sms_login.js` | 切换「验证码登录」标签、写入手机号 / 验证码、点击获取验证码 / 登录 |
 | 定时任务页 | `WebTaskActivity.java` | 锁屏显示的任务 Activity：加载 `/chat`、注入脚本、准备文案、超时与结果处理 |
