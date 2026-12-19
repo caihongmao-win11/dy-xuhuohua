@@ -32,6 +32,8 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
@@ -87,6 +89,25 @@ public class MainActivity extends Activity {
     private LinearLayout aiPanel;
     private TextView logTv;
 
+    private static final int TAB_HOME = 0;
+    private static final int TAB_SETTINGS = 1;
+    private int currentTab = TAB_HOME;
+    private LinearLayout homeContainer;
+    private SettingsPage settingsPage;
+    private ScrollView settingsScroll;
+    private LinearLayout navHomeItem;
+    private LinearLayout navSettingsItem;
+    private FrameLayout navHomeIconWrap;
+    private FrameLayout navSettingsIconWrap;
+    private ImageView navHomeIcon;
+    private ImageView navSettingsIcon;
+    private TextView navHomeLabel;
+    private TextView navSettingsLabel;
+    private View navSettingsDot;
+    private LinearLayout updateBanner;
+    private TextView updateBannerTitle;
+    private TextView updateBannerSub;
+
     private boolean keyVisible = false;
     private boolean aiExpanded = false;
 
@@ -110,6 +131,7 @@ public class MainActivity extends Activity {
         loadPrefs();
         refreshStatus();
         refreshLog();
+        if (settingsPage != null) settingsPage.autoCheckIfNeeded();
     }
 
     @Override
@@ -125,6 +147,15 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         uiHandler.removeCallbacks(uiTick);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (currentTab == TAB_SETTINGS) {
+            selectTab(TAB_HOME);
+            return;
+        }
+        super.onBackPressed();
     }
 
     private int dp(float v) {
@@ -271,9 +302,19 @@ public class MainActivity extends Activity {
     }
 
     private void buildUi() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(C_BG);
+        LinearLayout outer = new LinearLayout(this);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        outer.setBackgroundColor(C_BG);
+
+        FrameLayout stage = new FrameLayout(this);
+        stage.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        homeContainer = new LinearLayout(this);
+        homeContainer.setOrientation(LinearLayout.VERTICAL);
+        homeContainer.setBackgroundColor(C_BG);
+        stage.addView(homeContainer, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -296,7 +337,50 @@ public class MainActivity extends Activity {
         subtitle.setLayoutParams(subLp);
         content.addView(subtitle);
 
+        // 发现新版本横幅（默认隐藏，检查到更新后显示）
+        updateBanner = new LinearLayout(this);
+        updateBanner.setOrientation(LinearLayout.HORIZONTAL);
+        updateBanner.setGravity(Gravity.CENTER_VERTICAL);
+        GradientDrawable ubBg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR, new int[]{0xFFEAF3FF, 0xFFF7FAFF});
+        ubBg.setCornerRadius(dp(18));
+        ubBg.setStroke(dp(1), 0xFFD7E6FF);
+        updateBanner.setBackground(ubBg);
+        updateBanner.setPadding(dp(13), dp(11), dp(13), dp(11));
+        updateBanner.setClickable(true);
+        updateBanner.setVisibility(View.GONE);
+        updateBanner.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { selectTab(TAB_SETTINGS); }
+        });
+        LinearLayout.LayoutParams ubLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ubLp.topMargin = dp(14);
+        updateBanner.setLayoutParams(ubLp);
+        updateBanner.addView(makeIconView(R.drawable.ic_update, C_PRIMARY, 21));
+        LinearLayout ubText = new LinearLayout(this);
+        ubText.setOrientation(LinearLayout.VERTICAL);
+        updateBannerTitle = makeText("发现新版本", 14f, C_TEXT, true);
+        ubText.addView(updateBannerTitle);
+        updateBannerSub = makeText("点击查看更新日志与下载方式", 11.5f, C_SUB, false);
+        LinearLayout.LayoutParams ubsLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ubsLp.topMargin = dp(2);
+        updateBannerSub.setLayoutParams(ubsLp);
+        ubText.addView(updateBannerSub);
+        LinearLayout.LayoutParams ubtLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        ubtLp.leftMargin = dp(10);
+        updateBanner.addView(ubText, ubtLp);
+        TextView ubAction = makeText("查看 ›", 13f, C_PRIMARY, true);
+        updateBanner.addView(ubAction);
+        content.addView(updateBanner);
+
         LinearLayout hero = makeCard();
+        GradientDrawable heroBg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR, new int[]{0xFFEDF5FF, 0xFFFFFFFF});
+        heroBg.setCornerRadius(dp(24));
+        heroBg.setStroke(dp(1), 0xFFDDE9FF);
+        hero.setBackground(heroBg);
         LinearLayout.LayoutParams heroLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         heroLp.topMargin = dp(14);
@@ -654,11 +738,11 @@ public class MainActivity extends Activity {
         content.addView(logCard);
 
         scroll.addView(content);
-        root.addView(scroll);
+        homeContainer.addView(scroll);
 
         View bottomDivider = new View(this);
         bottomDivider.setBackgroundColor(C_LINE);
-        root.addView(bottomDivider, new LinearLayout.LayoutParams(
+        homeContainer.addView(bottomDivider, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
 
         LinearLayout bottomBar = new LinearLayout(this);
@@ -670,9 +754,140 @@ public class MainActivity extends Activity {
         });
         bottomBar.addView(saveBtn, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
-        root.addView(bottomBar);
+        homeContainer.addView(bottomBar);
 
-        setContentView(root);
+        settingsPage = new SettingsPage(this, sp, new Runnable() {
+            @Override public void run() { selectTab(TAB_HOME); }
+        });
+        settingsScroll = settingsPage.getView();
+        settingsScroll.setVisibility(View.GONE);
+        settingsPage.setListener(new SettingsPage.Listener() {
+            @Override public void onUpdateStateChanged(boolean hasUpdate, String latestTag) {
+                updateUpdateBanner(hasUpdate, latestTag);
+            }
+        });
+        stage.addView(settingsScroll, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        outer.addView(stage);
+
+        View navDivider = new View(this);
+        navDivider.setBackgroundColor(C_LINE);
+        outer.addView(navDivider, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+        outer.addView(buildBottomNav(), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(64)));
+
+        setContentView(outer);
+        selectTab(TAB_HOME);
+    }
+
+    private ImageView makeIconView(int res, int color, int sizeDp) {
+        ImageView iv = new ImageView(this);
+        iv.setImageResource(res);
+        iv.setColorFilter(color);
+        iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        iv.setLayoutParams(new LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)));
+        return iv;
+    }
+
+    private LinearLayout buildBottomNav() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setBackgroundColor(0xFFFFFFFF);
+        bar.setPadding(dp(14), dp(4), dp(14), dp(6));
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+
+        navHomeItem = makeNavItem(R.drawable.ic_home, "首页", false);
+        navHomeItem.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { selectTab(TAB_HOME); }
+        });
+        bar.addView(navHomeItem, new LinearLayout.LayoutParams(0, dp(54), 1f));
+
+        navSettingsItem = makeNavItem(R.drawable.ic_settings, "设置", true);
+        navSettingsItem.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { selectTab(TAB_SETTINGS); }
+        });
+        bar.addView(navSettingsItem, new LinearLayout.LayoutParams(0, dp(54), 1f));
+        return bar;
+    }
+
+    private LinearLayout makeNavItem(int iconRes, String label, boolean settings) {
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER);
+        item.setClickable(true);
+        item.setFocusable(true);
+        item.setBackground(pillSelector(0x00000000, 0xFFF4F7FC, 18));
+
+        FrameLayout iconWrap = new FrameLayout(this);
+        iconWrap.setLayoutParams(new LinearLayout.LayoutParams(dp(54), dp(29)));
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(iconRes);
+        icon.setColorFilter(C_SUB);
+        icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        iconWrap.addView(icon, new FrameLayout.LayoutParams(dp(21), dp(21), Gravity.CENTER));
+        item.addView(iconWrap);
+
+        if (settings) {
+            navSettingsDot = new View(this);
+            navSettingsDot.setBackground(rounded(0xFFFF5A5F, 5));
+            FrameLayout.LayoutParams dotLp = new FrameLayout.LayoutParams(dp(7), dp(7),
+                    Gravity.TOP | Gravity.END);
+            dotLp.topMargin = dp(1);
+            dotLp.rightMargin = dp(9);
+            navSettingsDot.setLayoutParams(dotLp);
+            navSettingsDot.setVisibility(View.GONE);
+            iconWrap.addView(navSettingsDot);
+        }
+
+        TextView labelTv = makeText(label, 11f, C_SUB, false);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        llp.topMargin = dp(2);
+        item.addView(labelTv, llp);
+
+        if (settings) {
+            navSettingsIconWrap = iconWrap;
+            navSettingsIcon = icon;
+            navSettingsLabel = labelTv;
+        } else {
+            navHomeIconWrap = iconWrap;
+            navHomeIcon = icon;
+            navHomeLabel = labelTv;
+        }
+        return item;
+    }
+
+    private void styleNavItem(boolean selected, FrameLayout iconWrap, ImageView icon, TextView label) {
+        if (iconWrap != null) iconWrap.setBackground(selected ? rounded(C_PRIMARY_TINT, 14) : null);
+        if (icon != null) icon.setColorFilter(selected ? C_PRIMARY : C_SUB);
+        if (label != null) {
+            label.setTextColor(selected ? C_PRIMARY : C_SUB);
+            label.setTypeface(selected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        }
+    }
+
+    private void selectTab(int tab) {
+        currentTab = tab;
+        boolean home = tab == TAB_HOME;
+        if (homeContainer != null) homeContainer.setVisibility(home ? View.VISIBLE : View.GONE);
+        if (settingsScroll != null) settingsScroll.setVisibility(home ? View.GONE : View.VISIBLE);
+        styleNavItem(home, navHomeIconWrap, navHomeIcon, navHomeLabel);
+        styleNavItem(!home, navSettingsIconWrap, navSettingsIcon, navSettingsLabel);
+        if (!home && settingsPage != null) settingsPage.onShown();
+    }
+
+    private void updateUpdateBanner(boolean hasUpdate, String latestTag) {
+        if (updateBanner == null) return;
+        if (hasUpdate) {
+            String tag = UpdateChecker.versionKey(latestTag);
+            updateBannerTitle.setText("发现新版本 v" + tag);
+            updateBannerSub.setText("点击查看更新日志与下载方式");
+            updateBanner.setVisibility(View.VISIBLE);
+        } else {
+            updateBanner.setVisibility(View.GONE);
+        }
+        if (navSettingsDot != null) navSettingsDot.setVisibility(hasUpdate ? View.VISIBLE : View.GONE);
     }
 
     private TextView addPermissionRow(LinearLayout card, String title, String subtitle, final Runnable action) {
