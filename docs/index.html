@@ -527,6 +527,97 @@ button{font-family:inherit}
 .disclaimer-foot a:hover{color:#fff}
 .disclaimer-foot a .icon{font-size:14px}
 
+/* Support */
+.support-section{padding-top:96px}
+.support-card{
+  position:relative;overflow:hidden;border-radius:30px;padding:46px;
+  display:grid;grid-template-columns:1.15fr .85fr;gap:42px;align-items:center;
+  border:1px solid rgba(255,160,70,.25);
+  background:
+    radial-gradient(620px 320px at 88% 8%,rgba(255,138,31,.17),transparent 70%),
+    radial-gradient(420px 260px at 4% 100%,rgba(79,140,255,.1),transparent 70%),
+    linear-gradient(145deg,rgba(255,255,255,.072),rgba(255,255,255,.024));
+}
+.support-card::after{content:"";position:absolute;right:-95px;top:-130px;width:330px;height:330px;border-radius:50%;background:rgba(255,160,60,.13);filter:blur(70px);pointer-events:none}
+.support-copy{position:relative;z-index:1}
+.support-copy .kicker{margin-bottom:12px}
+.support-copy h2{margin:0;font-size:clamp(30px,3.8vw,46px);line-height:1.18;letter-spacing:-.035em;font-weight:760}
+.support-copy h2 span{background:linear-gradient(100deg,#ffe4ad 0%,#ffb340 38%,#ff7a18 74%,#ff5f2f 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.support-copy > p{margin:16px 0 0;color:var(--muted);font-size:15.5px;line-height:1.85;max-width:560px}
+.support-points{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.support-points span{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:#d4dbe8;font-size:11.5px}
+.support-points i{width:5px;height:5px;border-radius:50%;background:var(--flame-2)}
+.support-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.support-actions .btn-douyin{background:linear-gradient(135deg,#ffd0a3 0%,#ff8a1f 52%,#ff5c4d 100%);color:#1b0e03}
+.support-community{
+  display:flex;align-items:center;gap:12px;margin-top:20px;padding:11px 13px;
+  border-radius:16px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);
+}
+.support-community-icon{
+  width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex-shrink:0;
+  color:#7cc4ff;background:rgba(65,160,255,.14);border:1px solid rgba(65,160,255,.22);font-size:19px;
+}
+.support-community-text{display:flex;flex-direction:column;line-height:1.3;min-width:0}
+.support-community-text span{font-size:11px;color:var(--muted-2);letter-spacing:.04em}
+.support-community-text strong{font-size:14px;color:#fff;font-weight:650;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.support-community-actions{display:flex;align-items:center;gap:8px;margin-left:auto;flex-shrink:0}
+.support-qq-join{
+  display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:9px;
+  background:#2f8fff;color:#fff;text-decoration:none;font-size:11.5px;font-weight:650;
+  transition:background .2s,transform .2s;
+}
+.support-qq-join:hover{background:#1f7cf0;transform:translateY(-1px)}
+.support-qq-join .icon{font-size:13px}
+.support-community .copy-btn{flex-shrink:0;white-space:nowrap}
+.support-community .copy-btn span{display:inline}
+.support-community .copy-btn .icon{font-size:13px}
+.support-qr-wrap{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:14px}
+.support-qr{
+  display:block;width:min(100%,276px);padding:11px;border-radius:22px;border:1px solid rgba(255,255,255,.18);
+  background:#fff;cursor:zoom-in;
+  box-shadow:0 24px 60px rgba(0,0,0,.38),0 0 0 6px rgba(255,255,255,.04);
+  transition:transform .3s cubic-bezier(.22,.61,.36,1),box-shadow .3s;
+}
+.support-qr:hover{transform:translateY(-4px) scale(1.015);box-shadow:0 30px 70px rgba(0,0,0,.46),0 0 0 6px rgba(255,190,100,.09)}
+.support-qr:focus-visible,.modal-close:focus-visible{outline:2px solid var(--flame-2);outline-offset:4px}
+.support-qr img{width:100%;height:auto;border-radius:12px}
+.support-qr-meta{text-align:center}
+.support-qr-meta strong{display:block;font-size:14px;font-weight:650;color:#fff}
+.support-qr-meta span{display:block;margin-top:4px;font-size:11.5px;color:var(--muted-2)}
+
+/* Donate modal */
+.modal[hidden]{display:none}
+.modal{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:20px}
+.modal-backdrop{position:absolute;inset:0;background:rgba(3,4,8,.78);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.modal-panel{
+  position:relative;z-index:1;width:min(100%,440px);max-height:calc(100dvh - 40px);overflow:auto;
+  padding:30px 28px 26px;border-radius:26px;text-align:center;
+  background:linear-gradient(180deg,#161923,#0c0e15);
+  border:1px solid rgba(255,170,70,.26);
+  box-shadow:0 40px 100px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.08);
+  animation:modalIn .24s cubic-bezier(.22,.61,.36,1);
+}
+@keyframes modalIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+.modal-close{
+  position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;padding:0;
+  display:grid;place-items:center;cursor:pointer;
+  background:rgba(255,255,255,.06);border:1px solid var(--line-strong);color:#dfe5ef;
+  transition:background .2s,color .2s,border-color .2s;
+}
+.modal-close:hover{background:rgba(255,255,255,.13);color:#fff;border-color:rgba(255,255,255,.28)}
+.modal-close .icon{font-size:16px}
+.modal-panel .kicker{margin-bottom:8px}
+.modal-panel h3{margin:0;font-size:26px;line-height:1.25;letter-spacing:-.02em;font-weight:760}
+.modal-panel > p{margin:10px 0 0;color:var(--muted);font-size:13.5px;line-height:1.8}
+.modal-qr{margin-top:20px;padding:10px;border-radius:20px;background:#fff;box-shadow:0 18px 46px rgba(0,0,0,.35)}
+.modal-qr img{width:100%;height:auto;border-radius:12px}
+.modal-meta{margin-top:14px;font-size:12px;color:var(--muted-2)}
+body.modal-open{overflow:hidden}
+@media (max-width:860px){
+  .support-card{grid-template-columns:1fr;gap:30px;padding:34px 28px}
+  .support-copy{max-width:620px}
+}
+
 /* Footer */
 .site-footer{padding:54px 0 26px;border-top:1px solid var(--line);background:rgba(4,5,8,.36)}
 .footer-grid{display:grid;grid-template-columns:1.5fr .75fr .75fr;gap:40px}
@@ -537,6 +628,8 @@ button{font-family:inherit}
 .footer-col a:hover{color:#fff}
 .footer-bottom{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:40px;padding-top:20px;border-top:1px solid rgba(255,255,255,.065);color:var(--muted-2);font-size:11.5px}
 .footer-bottom .dot{color:rgba(255,255,255,.2);margin:0 7px}
+.footer-bottom a{color:#ffe0b3;text-decoration:none;transition:color .2s}
+.footer-bottom a:hover{color:#fff}
 
 /* Floating controls */
 .to-top{
@@ -660,6 +753,15 @@ button{font-family:inherit}
   .steps-grid{gap:12px}
   .step-card{padding:23px}
   .download-card{padding:26px 20px;border-radius:24px}
+  .support-card{padding:26px 20px;border-radius:24px;gap:26px}
+  .support-copy > p{font-size:14px}
+  .support-actions{gap:10px}
+  .support-community{flex-wrap:wrap;gap:10px}
+  .support-community-actions{margin-left:auto}
+  .support-qr{width:min(100%,230px)}
+  .modal{padding:16px}
+  .modal-panel{padding:26px 18px 22px;border-radius:22px}
+  .modal-panel h3{font-size:23px}
   .download-copy p{font-size:14px}
   .spec-panel{padding:17px}
   .clone-box{font-size:10.5px}
@@ -725,6 +827,9 @@ button{font-family:inherit}
   <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
   <symbol id="i-zap" viewBox="0 0 24 24"><path d="m13 2-8 11h6l-1 9 8-11h-6l1-9Z"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.8 19.5h18.4L12 3.5Z"/><path d="M12 9v4.5M12 16.5h.01"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.2S4.5 15.7 4.5 9.7A4.4 4.4 0 0 1 12 6.8a4.4 4.4 0 0 1 7.5 2.9c0 6-7.5 10.5-7.5 10.5Z"/></symbol>
+  <symbol id="i-douyin" viewBox="0 0 24 24"><path d="M14.3 3.8v10.3a3.7 3.7 0 1 1-3.2-3.7"/><path d="M14.3 5.3c1.2 2 3 3.2 5.4 3.4"/></symbol>
+  <symbol id="i-group" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.4"/><path d="M15.6 14.6A4.8 4.8 0 0 1 21 19"/></symbol>
 </svg>
 
 <header class="site-header" id="siteHeader">
@@ -739,6 +844,7 @@ button{font-family:inherit}
       <a href="#quickstart">使用教程</a>
       <a href="#download">下载</a>
       <a href="#faq">常见问题</a>
+      <a href="#support">赞赏支持</a>
     </nav>
     <div class="nav-actions">
       <a class="nav-github" href="https://github.com/caihongmao-win11/dy-xuhuohua" target="_blank" rel="noopener" aria-label="在 GitHub 查看源码">
@@ -757,12 +863,12 @@ button{font-family:inherit}
   <section class="hero" id="top">
     <div class="container hero-grid">
       <div class="hero-copy">
-        <div class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span>v1.1 已发布 · MIT 开源</div>
+        <div class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span>v1.2 已发布 · MIT 开源</div>
         <h1>让每一簇火花，<br><span class="gradient">都不缺席。</span></h1>
-        <p class="hero-lede"><strong>dy-xuhuohua（续火花助手）</strong>是一款运行在 Android 上的本地自动化工具。免无障碍、本地登录、自动识别、跳过群聊、每日定时，v1.1 新增底部导航与设置页，支持 GitHub 最新版本检测与更新日志查看。</p>
+        <p class="hero-lede"><strong>dy-xuhuohua（续火花助手）</strong>是一款运行在 Android 上的本地自动化工具。免无障碍、本地登录、自动识别、跳过群聊、每日定时，v1.2 新增 QQ 交流群直达与设置页赞赏码展示，同时保留底部导航、设置页与 GitHub 更新检查。</p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#download">
-            <svg class="icon"><use href="#i-download"></use></svg>下载 v1.1
+            <svg class="icon"><use href="#i-download"></use></svg>下载 v1.2
           </a>
           <a class="btn btn-ghost" href="https://github.com/caihongmao-win11/dy-xuhuohua" target="_blank" rel="noopener">
             <svg class="icon"><use href="#i-github"></use></svg>查看源码
@@ -770,7 +876,7 @@ button{font-family:inherit}
           <a class="hero-link" href="#quickstart">阅读使用教程<svg class="icon"><use href="#i-arrow"></use></svg></a>
         </div>
         <div class="hero-meta" aria-label="项目特性">
-          <span>Android 8.0+</span><i></i><span>约 130 KB</span><i></i><span>Cookie 仅存本机</span><i></i><span>内置更新检查</span>
+          <span>Android 8.0+</span><i></i><span>约 170 KB</span><i></i><span>Cookie 仅存本机</span><i></i><span>内置更新检查</span>
         </div>
       </div>
 
@@ -799,7 +905,7 @@ button{font-family:inherit}
             </div>
             <div class="mock-appbar">
               <span class="mock-logo" aria-hidden="true"><svg class="flame-icon"><use href="#i-flame"></use></svg></span>
-              <span class="who"><strong>续火花助手</strong><small>v1.1 · 本地自动化</small></span>
+              <span class="who"><strong>续火花助手</strong><small>v1.2 · 本地自动化</small></span>
               <span class="more" aria-hidden="true">···</span>
             </div>
             <div class="mock-blue">
@@ -844,7 +950,7 @@ button{font-family:inherit}
   <!-- ================= STATS ================= -->
   <section class="stats-strip" aria-label="项目数据">
     <div class="container stats-grid">
-      <div class="stat reveal"><strong>~130<small>KB</small></strong><span>轻量 APK · 无第三方 SDK</span></div>
+      <div class="stat reveal"><strong>~170<small>KB</small></strong><span>轻量 APK · 无第三方 SDK</span></div>
       <div class="stat reveal"><strong>27<small>位</small></strong><span>实测完整识别的一对一火花好友</span></div>
       <div class="stat reveal"><strong>180<small>页</small></strong><span>最大滚动页数 · 支持懒加载</span></div>
       <div class="stat reveal"><strong>0–180<small>min</small></strong><span>每日随机延迟 · 精确闹钟</span></div>
@@ -879,7 +985,7 @@ button{font-family:inherit}
           <div class="f-index">03 / PRIVACY</div>
           <div class="f-icon"><svg class="icon"><use href="#i-shield"></use></svg></div>
           <h3>轻量、私有、可审计</h3>
-          <p>APK 约 130 KB，无第三方 SDK；设置与 API Key 保存在私有 SharedPreferences，不收集、不上传用户数据。</p>
+          <p>APK 约 170 KB，无第三方 SDK；设置与 API Key 保存在私有 SharedPreferences，不收集、不上传用户数据。</p>
         </article>
 
         <article class="feature-card wide reveal">
@@ -1013,7 +1119,7 @@ button{font-family:inherit}
           </div>
           <h3>安装并登录</h3>
           <p>从 GitHub Releases 下载 APK 并安装到 Android 8.0+ 手机，首次打开允许通知权限；在 App 内输入手机号与短信验证码完成登录。</p>
-          <div class="step-tags"><span class="tag">Android 8.0+</span><span class="tag">验证码登录</span><span class="tag">约 130 KB</span></div>
+          <div class="step-tags"><span class="tag">Android 8.0+</span><span class="tag">验证码登录</span><span class="tag">约 170 KB</span></div>
         </article>
         <article class="step-card reveal">
           <div class="step-top">
@@ -1036,7 +1142,7 @@ button{font-family:inherit}
       </div>
       <div class="quick-actions reveal">
         <a class="btn btn-primary" href="https://github.com/caihongmao-win11/dy-xuhuohua/releases/latest" target="_blank" rel="noopener">
-          <svg class="icon"><use href="#i-download"></use></svg>下载 v1.1 APK
+          <svg class="icon"><use href="#i-download"></use></svg>下载 v1.2 APK
         </a>
         <a class="btn btn-ghost" href="https://github.com/caihongmao-win11/dy-xuhuohua/blob/main/%E7%BB%AD%E7%81%AB%E8%8A%B1%E5%8A%A9%E6%89%8B-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">
           查看完整使用说明<svg class="icon"><use href="#i-arrow"></use></svg>
@@ -1053,13 +1159,14 @@ button{font-family:inherit}
         <div class="download-grid">
           <div class="download-copy">
             <div class="kicker">LATEST RELEASE</div>
-            <h2><em>v1.1</em> · 更完整的日常体验。</h2>
-            <p>新增底部「首页 / 设置」导航栏，设置页集成软件信息、使用说明、官网与作者信息，并支持 GitHub 最新版本检测与更新日志展示。</p>
+            <h2><em>v1.2</em> · 更懂你的日常体验。</h2>
+            <p>设置页新增 QQ 交流群一键直达与赞赏码展示，点击群号即可跳转 QQ，点击赞赏码即可放大查看；延续底部导航、GitHub 更新检查与 HyperOS / MIUIX 界面。</p>
             <div class="release-bullets" aria-label="版本亮点">
+              <span><i></i>QQ 交流群直达</span>
+              <span><i></i>软件内展示赞赏码</span>
               <span><i></i>底部导航与设置页</span>
               <span><i></i>GitHub 更新检查</span>
               <span><i></i>启动自动检测更新</span>
-              <span><i></i>最新版本与更新日志</span>
               <span><i></i>MIUIX 精致界面</span>
             </div>
             <div class="download-actions">
@@ -1080,14 +1187,14 @@ button{font-family:inherit}
 
           <div class="spec-panel" aria-label="版本规格">
             <div class="spec-head">
-              <div class="spec-version"><span class="badge">v1.1</span><strong>续火花助手</strong></div>
+              <div class="spec-version"><span class="badge">v1.2</span><strong>续火花助手</strong></div>
               <span class="spec-latest"><i></i>Latest</span>
             </div>
             <div class="spec-row"><span>应用包名</span><strong>com.rainbowcat.dyxuhuohua</strong></div>
             <div class="spec-row"><span>最低系统</span><strong>Android 8.0 · API 26</strong></div>
             <div class="spec-row"><span>目标 SDK</span><strong>Android 14 · API 34</strong></div>
-            <div class="spec-row"><span>APK 大小</span><strong>约 130 KB</strong></div>
-            <div class="spec-row"><span>签名方案</span><strong>v2 / v3</strong></div>
+            <div class="spec-row"><span>APK 大小</span><strong>约 170 KB</strong></div>
+            <div class="spec-row"><span>签名方案</span><strong>v2</strong></div>
             <div class="spec-row"><span>开源许可</span><strong>MIT License</strong></div>
           </div>
         </div>
@@ -1168,6 +1275,56 @@ button{font-family:inherit}
     </div>
   </section>
 
+  <!-- ================= SUPPORT ================= -->
+  <section class="section support-section" id="support">
+    <div class="container">
+      <div class="support-card reveal">
+        <div class="support-copy">
+          <div class="kicker">SUPPORT &amp; FOLLOW</div>
+          <h2>喜欢这个项目？<br><span>请作者喝杯咖啡。</span></h2>
+          <p>如果续火花助手帮到了你，欢迎扫码赞赏支持，或加入 QQ 交流群反馈问题、交流使用心得。赞赏完全自愿、金额随意，每一份心意都会变成继续维护和更新的动力。</p>
+          <div class="support-points" aria-label="赞赏说明">
+            <span><i></i>赞赏完全自愿</span>
+            <span><i></i>不影响功能使用</span>
+            <span><i></i>QQ 群直接跳转</span>
+            <span><i></i>感谢每一份支持</span>
+          </div>
+          <div class="support-actions">
+            <a class="btn btn-primary btn-douyin" href="https://v.douyin.com/VdndDerqsF4/" target="_blank" rel="noopener" aria-label="打开作者彩虹猫-win11 的抖音主页">
+              <svg class="icon"><use href="#i-douyin"></use></svg>前往作者抖音主页
+            </a>
+            <a class="btn btn-ghost" href="https://github.com/caihongmao-win11" target="_blank" rel="noopener">
+              <svg class="icon"><use href="#i-github"></use></svg>GitHub 主页
+            </a>
+          </div>
+          <div class="support-community">
+            <span class="support-community-icon" aria-hidden="true"><svg class="icon"><use href="#i-group"></use></svg></span>
+            <div class="support-community-text">
+              <span>QQ 交流群</span>
+              <strong>1138412014</strong>
+            </div>
+            <div class="support-community-actions">
+              <a class="support-qq-join" href="mqqapi://card/show_pslcard?src_type=internal&amp;version=1&amp;uin=1138412014&amp;card_type=group&amp;source=qrcode" aria-label="在 QQ 中打开交流群 1138412014">加入群聊<svg class="icon"><use href="#i-arrow"></use></svg></a>
+              <button class="copy-btn" id="copyQQ" type="button" data-copy="1138412014" aria-label="复制 QQ 群号 1138412014">
+                <svg class="icon"><use href="#i-copy"></use></svg><span>复制群号</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="support-qr-wrap">
+          <button class="support-qr" id="openDonate" type="button" aria-label="点击放大赞赏码" aria-haspopup="dialog" aria-controls="donateModal">
+            <img src="assets/donate-qr.webp" width="1382" height="1382" alt="彩虹猫-win11 的赞赏码" loading="lazy" decoding="async">
+          </button>
+          <div class="support-qr-meta">
+            <strong>彩虹猫-win11 的赞赏码</strong>
+            <span><svg class="icon" style="display:inline-block;vertical-align:-2px;font-size:12px;margin-right:3px"><use href="#i-heart"></use></svg>点击二维码放大查看</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ================= DISCLAIMER ================= -->
   <section class="section" id="disclaimer">
     <div class="container">
@@ -1219,6 +1376,9 @@ button{font-family:inherit}
         <a href="https://github.com/caihongmao-win11/dy-xuhuohua" target="_blank" rel="noopener">GitHub 仓库</a>
         <a href="https://github.com/caihongmao-win11/dy-xuhuohua/releases/latest" target="_blank" rel="noopener">Releases</a>
         <a href="https://github.com/caihongmao-win11/dy-xuhuohua/issues" target="_blank" rel="noopener">问题反馈</a>
+        <a href="#support">赞赏支持</a>
+        <a href="mqqapi://card/show_pslcard?src_type=internal&amp;version=1&amp;uin=1138412014&amp;card_type=group&amp;source=qrcode">QQ 交流群 1138412014</a>
+        <a href="https://v.douyin.com/VdndDerqsF4/" target="_blank" rel="noopener">作者抖音主页</a>
       </div>
       <div class="footer-col">
         <h5>文档</h5>
@@ -1229,11 +1389,27 @@ button{font-family:inherit}
       </div>
     </div>
     <div class="footer-bottom">
-      <span>© 2026 dy-xuhuohua · caihongmao-win11<span class="dot">·</span>非官方开源项目</span>
+      <span>© 2026 dy-xuhuohua · caihongmao-win11<span class="dot">·</span><a href="https://v.douyin.com/VdndDerqsF4/" target="_blank" rel="noopener">抖音主页</a><span class="dot">·</span>非官方开源项目</span>
       <span>火花需要双方每天互发消息才有效，本工具只负责“你这一侧”。</span>
     </div>
   </div>
 </footer>
+
+<div class="modal" id="donateModal" role="dialog" aria-modal="true" aria-labelledby="donateTitle" hidden>
+  <div class="modal-backdrop" data-close-modal></div>
+  <div class="modal-panel">
+    <button class="modal-close" id="closeDonate" type="button" aria-label="关闭赞赏码">
+      <svg class="icon"><use href="#i-x"></use></svg>
+    </button>
+    <div class="kicker">SUPPORT</div>
+    <h3 id="donateTitle">赞赏支持</h3>
+    <p>感谢你的支持，扫码即可赞赏。金额随意，心意最重要。</p>
+    <div class="modal-qr">
+      <img src="assets/donate-qr.webp" width="1382" height="1382" alt="彩虹猫-win11 的赞赏码" loading="lazy" decoding="async">
+    </div>
+    <div class="modal-meta">彩虹猫-win11 · dy-xuhuohua 作者</div>
+  </div>
+</div>
 
 <button class="to-top" id="toTop" type="button" aria-label="返回顶部">
   <svg class="icon" style="font-size:18px"><use href="#i-arrow"></use></svg>
@@ -1349,7 +1525,7 @@ button{font-family:inherit}
     });
   });
 
-  // Copy clone command
+  // Copy buttons
   var toast = document.getElementById('toast');
   var toastTimer = null;
   function showToast(message) {
@@ -1358,31 +1534,73 @@ button{font-family:inherit}
     window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(function () { toast.classList.remove('show'); }, 2200);
   }
+  function copyText(text, successMessage) {
+    function fallbackCopy() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-1000px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+      document.body.removeChild(ta);
+      showToast(ok ? successMessage : '复制失败，请手动复制');
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () {
+        showToast(successMessage);
+      }).catch(fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
+  }
   var copyBtn = document.getElementById('copyClone');
   if (copyBtn) {
     copyBtn.addEventListener('click', function () {
-      var command = document.getElementById('cloneCommand').textContent.trim();
-      function fallbackCopy() {
-        var ta = document.createElement('textarea');
-        ta.value = command;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'fixed';
-        ta.style.top = '-1000px';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        var ok = false;
-        try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
-        document.body.removeChild(ta);
-        showToast(ok ? '已复制克隆命令' : '复制失败，请手动选择命令');
-      }
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(command).then(function () {
-          showToast('已复制克隆命令');
-        }).catch(fallbackCopy);
-      } else {
-        fallbackCopy();
-      }
+      copyText(document.getElementById('cloneCommand').textContent.trim(), '已复制克隆命令');
+    });
+  }
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var value = btn.getAttribute('data-copy') || '';
+      copyText(value, '已复制 QQ 群号：' + value);
+    });
+  });
+
+  // Donate modal
+  var donateModal = document.getElementById('donateModal');
+  var openDonate = document.getElementById('openDonate');
+  var closeDonate = document.getElementById('closeDonate');
+  var donateReturnFocus = null;
+
+  function openDonateModal() {
+    if (!donateModal) return;
+    donateReturnFocus = document.activeElement;
+    donateModal.hidden = false;
+    document.body.classList.add('modal-open');
+    closeDonate.focus();
+  }
+
+  function closeDonateModal() {
+    if (!donateModal || donateModal.hidden) return;
+    donateModal.hidden = true;
+    document.body.classList.remove('modal-open');
+    if (donateReturnFocus && typeof donateReturnFocus.focus === 'function') {
+      donateReturnFocus.focus();
+    }
+  }
+
+  if (donateModal && openDonate && closeDonate) {
+    openDonate.addEventListener('click', openDonateModal);
+    closeDonate.addEventListener('click', closeDonateModal);
+    donateModal.addEventListener('click', function (event) {
+      if (event.target.hasAttribute('data-close-modal')) closeDonateModal();
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') closeDonateModal();
     });
   }
 

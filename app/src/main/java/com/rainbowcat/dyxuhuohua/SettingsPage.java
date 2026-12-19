@@ -2,6 +2,8 @@ package com.rainbowcat.dyxuhuohua;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -30,7 +32,7 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * 设置页：关于软件、使用说明、官网、作者信息与 GitHub 更新检查。
+ * 设置页：关于软件、使用说明、官网、作者信息、QQ 交流群、赞赏支持与 GitHub 更新检查。
  */
 public class SettingsPage {
 
@@ -71,7 +73,7 @@ public class SettingsPage {
     private Switch autoCheckSw;
 
     private Listener listener;
-    private String currentVersion = "1.1";
+    private String currentVersion = "1.2";
     private String latestTag = "";
     private String latestName = "";
     private String latestBody = "";
@@ -324,7 +326,7 @@ public class SettingsPage {
         titleCol.setOrientation(LinearLayout.VERTICAL);
         TextView title = makeText("设置", 28f, C_TEXT, true);
         titleCol.addView(title);
-        TextView sub = makeText("关于软件、使用说明与版本更新", 13f, C_SUB, false);
+        TextView sub = makeText("关于软件、交流赞赏与版本更新", 13f, C_SUB, false);
         setMargins(sub, 0, 4, 0, 0);
         titleCol.addView(sub);
         header.addView(titleCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -587,6 +589,87 @@ public class SettingsPage {
                 "github.com/caihongmao-win11/dy-xuhuohua", UpdateChecker.REPO_URL));
         content.addView(authorCard);
 
+        // 交流与赞赏
+        content.addView(sectionTitle("交流与赞赏"));
+        LinearLayout communityCard = makeCard();
+
+        LinearLayout qqRow = makeRow();
+        qqRow.setClickable(true);
+        qqRow.setFocusable(true);
+        qqRow.setBackground(pressBg(0xFFF0F7FF, 16));
+        qqRow.setPadding(dp(4), dp(8), dp(4), dp(8));
+        qqRow.addView(makeIconBadge(R.drawable.ic_group, 0xFF1688F0, 0xFFE8F4FF, 40));
+        LinearLayout qqText = new LinearLayout(activity);
+        qqText.setOrientation(LinearLayout.VERTICAL);
+        qqText.addView(makeText("QQ 交流群", 15f, C_TEXT, true));
+        TextView qqSub = makeText("群号 " + UpdateChecker.QQ_GROUP + " · 点击直接跳转 QQ 加群", 12f, C_SUB, false);
+        setMargins(qqSub, 0, 3, 0, 0);
+        qqText.addView(qqSub);
+        LinearLayout.LayoutParams qqtlp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        qqtlp.leftMargin = dp(11);
+        qqRow.addView(qqText, qqtlp);
+        TextView qqOpen = makeText("加入 ›", 13f, 0xFF1688F0, true);
+        qqOpen.setPadding(dp(6), dp(8), dp(2), dp(8));
+        qqRow.addView(qqOpen);
+        qqRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { openQqGroup(); }
+        });
+        communityCard.addView(qqRow);
+
+        addDivider(communityCard);
+
+        LinearLayout donateHead = makeRow();
+        donateHead.addView(makeIconBadge(R.drawable.ic_heart, 0xFFFF6B57, 0xFFFFEFEC, 38));
+        LinearLayout donateText = new LinearLayout(activity);
+        donateText.setOrientation(LinearLayout.VERTICAL);
+        donateText.addView(makeText("赞赏支持", 15f, C_TEXT, true));
+        TextView donateSub = makeText("如果这个项目帮到了你，欢迎扫码请作者喝杯咖啡", 12f, C_SUB, false);
+        donateSub.setLineSpacing(dp(2), 1f);
+        setMargins(donateSub, 0, 3, 0, 0);
+        donateText.addView(donateSub);
+        LinearLayout.LayoutParams dhtlp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        dhtlp.leftMargin = dp(11);
+        donateHead.addView(donateText, dhtlp);
+        communityCard.addView(donateHead);
+
+        FrameLayout qrFrame = new FrameLayout(activity);
+        qrFrame.setBackground(gradient(0xFFFFFFFF, 0xFFFFFFFF, 20, 0xFFE7ECF3));
+        qrFrame.setClickable(true);
+        qrFrame.setFocusable(true);
+        qrFrame.setPadding(dp(10), dp(10), dp(10), dp(10));
+        qrFrame.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { showDonateDialog(); }
+        });
+        LinearLayout.LayoutParams qrFrameLp = new LinearLayout.LayoutParams(dp(232), dp(232));
+        qrFrameLp.topMargin = dp(14);
+        qrFrameLp.gravity = Gravity.CENTER_HORIZONTAL;
+        qrFrame.setLayoutParams(qrFrameLp);
+        ImageView qrImage = new ImageView(activity);
+        qrImage.setImageResource(R.drawable.donate_qr_code);
+        qrImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        qrFrame.addView(qrImage, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        communityCard.addView(qrFrame);
+
+        TextView qrHint = makeText(UpdateChecker.AUTHOR_NAME + " 的赞赏码 · 点击放大", 12f, C_SUB, false);
+        qrHint.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams qrHintLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        qrHintLp.topMargin = dp(9);
+        qrHint.setLayoutParams(qrHintLp);
+        communityCard.addView(qrHint);
+
+        TextView donateNote = makeText("赞赏完全自愿，不影响任何功能使用", 11f, C_HINT, false);
+        donateNote.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams dnlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dnlp.topMargin = dp(4);
+        donateNote.setLayoutParams(dnlp);
+        communityCard.addView(donateNote);
+        content.addView(communityCard);
+
         TextView disclaimer = makeText("免责声明：本工具为个人学习与开源项目，与抖音、字节跳动及其关联公司无关；自动化操作第三方平台可能带来账号风控等风险，使用前请阅读仓库中的完整说明与免责声明。",
                 10.5f, C_HINT, false);
         disclaimer.setLineSpacing(dp(2), 1f);
@@ -666,6 +749,67 @@ public class SettingsPage {
         } catch (Throwable t) {
             Toast.makeText(activity, "无法打开链接，请检查是否安装了浏览器", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    /** 直接拉起 QQ 并打开群资料卡；未安装 QQ 时复制群号并提示手动搜索。 */
+    private void openQqGroup() {
+        Intent qqIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(UpdateChecker.QQ_GROUP_SCHEME));
+        qqIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        qqIntent.setPackage("com.tencent.mobileqq");
+        try {
+            activity.startActivity(qqIntent);
+            return;
+        } catch (Throwable first) {
+            // 部分机型 / QQ 版本对指定包名有限制，去掉包名后再用同一 scheme 尝试一次
+            try {
+                Intent fallback = new Intent(Intent.ACTION_VIEW, Uri.parse(UpdateChecker.QQ_GROUP_SCHEME));
+                fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                activity.startActivity(fallback);
+                return;
+            } catch (Throwable second) {
+                copyText("QQ群号", UpdateChecker.QQ_GROUP);
+                new AlertDialog.Builder(activity)
+                        .setTitle("未检测到 QQ")
+                        .setMessage("已复制群号 " + UpdateChecker.QQ_GROUP
+                                + "，请打开 QQ 搜索该群号加入交流群。")
+                        .setPositiveButton("好", null)
+                        .show();
+            }
+        }
+    }
+
+    private void copyText(String label, String text) {
+        try {
+            ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText(label, text));
+        } catch (Throwable ignored) {}
+    }
+
+    /** 点击设置页赞赏码后弹出放大预览，方便用另一台手机扫码。 */
+    private void showDonateDialog() {
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setPadding(dp(22), dp(18), dp(22), dp(4));
+        box.setBackgroundColor(0xFFFFFFFF);
+
+        ImageView qrImage = new ImageView(activity);
+        qrImage.setImageResource(R.drawable.donate_qr_code);
+        qrImage.setAdjustViewBounds(true);
+        qrImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        box.addView(qrImage, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView tip = makeText("打开对应 App 扫一扫，赞赏完全自愿", 12f, C_SUB, false);
+        tip.setGravity(Gravity.CENTER);
+        setMargins(tip, 0, 10, 0, 0);
+        box.addView(tip);
+
+        new AlertDialog.Builder(activity)
+                .setTitle(UpdateChecker.AUTHOR_NAME + " 的赞赏码")
+                .setView(box)
+                .setPositiveButton("关闭", null)
+                .show();
     }
 
     private void setStatusPill(String text, int color, int bgColor) {
