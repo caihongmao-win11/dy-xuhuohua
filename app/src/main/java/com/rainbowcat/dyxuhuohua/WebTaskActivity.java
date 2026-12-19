@@ -90,6 +90,8 @@ public class WebTaskActivity extends Activity {
     private boolean messageReady = false;
     private boolean scriptInjected = false;
     private long startElapsed = 0L;
+    private int lastProgressPercent = -1;
+    private String lastProgressText = "";
 
     private final Runnable timeoutRunnable = new Runnable() {
         @Override public void run() {
@@ -147,6 +149,7 @@ public class WebTaskActivity extends Activity {
         TaskLog.append(this, "任务开始：自动识别火花好友（仅一对一好友，群聊自动跳过）");
         setStatus("正在准备…", COLOR_BLUE, COLOR_BLUE_BG);
         showLoading(true, "正在准备文案并打开聊天页…");
+        TaskNotifier.notifyProgress(this, "正在续火花", "准备文案并打开聊天页…", 5, true);
 
         prepareMessageAsync();
         handler.postDelayed(new Runnable() {
@@ -291,6 +294,7 @@ public class WebTaskActivity extends Activity {
                         @Override public void run() {
                             if (finished) return;
                             pageLoaded = true;
+                            updateTaskProgress(15, "聊天页已加载，等待页面渲染…");
                             maybeInjectScript();
                         }
                     }, PAGE_SETTLE_MS);
@@ -503,6 +507,7 @@ public class WebTaskActivity extends Activity {
         scriptInjected = true;
         showLoading(true, "正在自动识别火花好友并发送…");
         setStatus("正在识别…", COLOR_BLUE, COLOR_BLUE_BG);
+        updateTaskProgress(20, "正在识别火花好友…");
         try {
             JSONObject cfg = new JSONObject();
             cfg.put("message", message);
@@ -516,6 +521,20 @@ public class WebTaskActivity extends Activity {
         } catch (Throwable t) {
             finishTask(false, "注入脚本失败：" + t.getMessage());
         }
+    }
+
+    private void updateTaskProgress(int percent, String msg) {
+        if (finished) return;
+        int p = Math.max(0, Math.min(99, percent));
+        String text = msg == null ? "" : msg;
+        if (p == lastProgressPercent && text.equals(lastProgressText)) return;
+        lastProgressPercent = p;
+        lastProgressText = text;
+        if (statusPill != null && p >= 20) {
+            setStatus(p + "%", COLOR_BLUE, COLOR_BLUE_BG);
+        }
+        TaskNotifier.notifyProgress(this, "正在续火花",
+                text.length() == 0 ? "处理中…" : text, p, false);
     }
 
     private void finishTask(boolean success, String msg) {
@@ -571,6 +590,7 @@ public class WebTaskActivity extends Activity {
         if (!finished) {
             sRunning = false;
             TaskLog.append(this, "任务页被关闭，任务中断");
+            TaskNotifier.cancelProgress(this);
         }
         if (webView != null) {
             try {
@@ -592,6 +612,15 @@ public class WebTaskActivity extends Activity {
             handler.post(new Runnable() {
                 @Override public void run() {
                     if (!finished) updateLogLine(msg);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void onProgress(final int percent, final String message) {
+            handler.post(new Runnable() {
+                @Override public void run() {
+                    if (!finished) updateTaskProgress(percent, message);
                 }
             });
         }

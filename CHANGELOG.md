@@ -1,5 +1,41 @@
 # 更新日志
 
+## v1.3 — 2026-12-19
+
+### 修复更新日志显示不全
+
+- 设置页更新日志移除固定 146dp 高度的内层 `ScrollView`，改为随内容自适应高度直接完整展示 Release 正文，由设置页外层统一滚动，不再出现嵌套滚动导致日志被截断、滑不到底部的问题
+- 保留 GitHub API 限流时自动回退 `releases.atom` 与本地缓存离线展示
+
+### 应用内直接下载并安装更新
+
+- `UpdateChecker` 解析 GitHub Release 的 `assets`，获取 APK 下载地址、文件名与大小并缓存；Atom 备用源按统一命名规则推导下载地址
+- 新增 `UpdateDownloader`：应用内直接下载 APK，支持 GitHub 302 重定向、进度回调、下载完整性校验、断点临时文件清理
+- 新增 `UpdateInstaller` 与 `UpdateFileProvider`：通过 `content://` 只读共享更新包给系统安装器；`AndroidManifest.xml` 注册 Provider 并新增 `REQUEST_INSTALL_PACKAGES` 权限
+- 设置页更新按钮升级为「立即更新 / 下载中 xx% / 安装更新」，新增应用内下载进度条与状态提示；已下载且大小匹配时直接复用
+- 未授权「安装未知应用」时弹窗引导跳转系统设置，授权返回应用后自动继续安装；下载期间同步显示系统进度通知
+
+### 任务进度原生通知 + Android 16+ Live Updates / 超级岛
+
+- `TaskNotifier` 新增低打扰进度通知渠道，使用同一通知 ID 原地更新，不堆叠通知
+- 旧版 Android 继续使用 `Notification.Builder.setProgress` 普通进度通知
+- Android 16+ 在 `canPostPromotedNotifications()` 返回允许时请求 `setRequestPromotedOngoing(true)`，并通过反射构建原生 `Notification.ProgressStyle`；在支持原生 Live Updates 映射的 HyperOS 上可显示到超级岛，不支持或未授权时自动回退普通进度通知
+- 保持 `minSdk 26`、`compileSdk 34`，不依赖小米开发者账号或私有模板
+- `shared/spark_web.js` 新增 `onProgress(pct, msg)` 阶段回调；`WebTaskActivity` 注入脚本时同步更新任务页百分比与系统进度通知
+
+### Windows 版 · Android / Windows 同版本同步发布
+
+- 新增 `windows/` Windows 桌面版（WinForms + Microsoft Edge WebView2）：内嵌浏览器登录抖音网页版并本地保存 Cookie，自动识别一对一火花好友、跳过群聊、手动 / 每日定时执行、本地与 AI 双文案、检查更新并应用内下载 Windows 新版、官网 / QQ 交流群 / 赞赏码入口
+- 新增 `shared/spark_web.js` 作为 Android 与 Windows 共用自动化脚本；Android 通过 `assets.srcDirs` 引入，Windows 以嵌入资源引入
+- 目录规划：Windows 代码位于 `windows/`，跨端共用文件位于 `shared/`；不做 iOS 版
+- 版本号升级：Android `versionCode 4` / `versionName 1.3`，APK 输出 `dy-xuhuohua-v1.3.apk`；Windows 版本 `v1.3`，单文件产物 `dy-xuhuohua-v1.3-windows-x64.exe`
+- 同一 GitHub 仓库、同一 tag 与 Release 同步上传 Android APK 与 Windows 安装包
+
+### 官网与文档同步
+
+- 官网更新 v1.3 版本说明、功能亮点、下载按钮、版本规格与 Android / Windows 双端信息
+- README、使用说明、构建脚本与 GitHub Actions 工作流同步支持 Android + Windows 构建与发布
+
 ## v1.2 — 2026-12-19
 
 ### QQ 交流群与赞赏支持

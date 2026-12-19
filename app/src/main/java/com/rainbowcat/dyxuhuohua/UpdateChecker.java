@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.util.Xml;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 import org.xmlpull.v1.XmlPullParser;
 
@@ -46,6 +47,9 @@ public class UpdateChecker {
     public static final String KEY_LATEST_BODY = "latest_body";
     public static final String KEY_LATEST_URL = "latest_url";
     public static final String KEY_LATEST_PUBLISHED = "latest_published";
+    public static final String KEY_LATEST_APK_URL = "latest_apk_url";
+    public static final String KEY_LATEST_APK_NAME = "latest_apk_name";
+    public static final String KEY_LATEST_APK_SIZE = "latest_apk_size";
     public static final String KEY_LAST_CHECK = "latest_checked_at";
 
     public static class Release {
@@ -54,14 +58,35 @@ public class UpdateChecker {
         public String body = "";
         public String htmlUrl = "";
         public String publishedAt = "";
+        public String apkUrl = "";
+        public String apkName = "";
+        public long apkSize = 0L;
+    }
+
+    public static String normalizedTag(String tag) {
+        String t = tag == null ? "" : tag.trim();
+        if (t.length() == 0) return "";
+        if (!t.startsWith("v") && !t.startsWith("V")) t = "v" + t;
+        return t;
+    }
+
+    public static String apkAssetName(String tag) {
+        String t = normalizedTag(tag);
+        return "dy-xuhuohua-" + (t.length() == 0 ? "latest" : t) + ".apk";
+    }
+
+    public static String apkDownloadUrl(String tag) {
+        String t = normalizedTag(tag);
+        if (t.length() == 0) return "";
+        return "https://github.com/" + REPO + "/releases/download/" + t + "/" + apkAssetName(t);
     }
 
     public static String currentVersionName(Context ctx) {
         try {
             PackageInfo info = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
-            return info.versionName == null ? "1.2" : info.versionName;
+            return info.versionName == null ? "1.3" : info.versionName;
         } catch (Throwable t) {
-            return "1.2";
+            return "1.3";
         }
     }
 
@@ -71,7 +96,7 @@ public class UpdateChecker {
             if (android.os.Build.VERSION.SDK_INT >= 28) return (int) info.getLongVersionCode();
             return info.versionCode;
         } catch (Throwable t) {
-            return 3;
+            return 4;
         }
     }
 
@@ -129,8 +154,21 @@ public class UpdateChecker {
             r.body = json.optString("body", "");
             r.htmlUrl = json.optString("html_url", "").trim();
             r.publishedAt = json.optString("published_at", "").trim();
+            JSONArray assets = json.optJSONArray("assets");
+            if (assets != null) {
+                JSONObject apk = chooseApkAsset(assets);
+                if (apk != null) {
+                    r.apkName = apk.optString("name", "").trim();
+                    r.apkUrl = apk.optString("browser_download_url", "").trim();
+                    r.apkSize = apk.optLong("size", 0L);
+                }
+            }
             if (r.tagName.length() == 0) throw new Exception("最新 Release 缺少版本号");
             if (r.htmlUrl.length() == 0) r.htmlUrl = RELEASES_URL;
+            if (r.apkUrl.length() == 0 && r.tagName.length() > 0) {
+                r.apkUrl = apkDownloadUrl(r.tagName);
+                if (r.apkName.length() == 0) r.apkName = apkAssetName(r.tagName);
+            }
             return r;
         } finally {
             if (conn != null) conn.disconnect();
@@ -202,10 +240,26 @@ public class UpdateChecker {
             r.htmlUrl = htmlUrl.length() > 0 ? htmlUrl : RELEASES_URL;
             r.publishedAt = updated.trim();
             r.body = stripHtml(content);
+            r.apkUrl = apkDownloadUrl(r.tagName);
+            r.apkName = apkAssetName(r.tagName);
             return r;
         } finally {
             if (conn != null) conn.disconnect();
         }
+    }
+
+    private static JSONObject chooseApkAsset(JSONArray assets) {
+        JSONObject fallback = null;
+        for (int i = 0; i < assets.length(); i++) {
+            JSONObject o = assets.optJSONObject(i);
+            if (o == null) continue;
+            String name = o.optString("name", "").trim();
+            String lower = name.toLowerCase(Locale.ROOT);
+            if (!lower.endsWith(".apk")) continue;
+            if (fallback == null) fallback = o;
+            if (lower.contains("dy-xuhuohua") || lower.contains("xuhuohua")) return o;
+        }
+        return fallback;
     }
 
     private static String readTagText(XmlPullParser parser) throws Exception {
@@ -284,6 +338,9 @@ public class UpdateChecker {
                 .putString(KEY_LATEST_BODY, r.body)
                 .putString(KEY_LATEST_URL, r.htmlUrl)
                 .putString(KEY_LATEST_PUBLISHED, r.publishedAt)
+                .putString(KEY_LATEST_APK_URL, r.apkUrl)
+                .putString(KEY_LATEST_APK_NAME, r.apkName)
+                .putLong(KEY_LATEST_APK_SIZE, r.apkSize)
                 .putLong(KEY_LAST_CHECK, System.currentTimeMillis())
                 .apply();
     }
@@ -296,6 +353,9 @@ public class UpdateChecker {
         r.body = sp.getString(KEY_LATEST_BODY, "");
         r.htmlUrl = sp.getString(KEY_LATEST_URL, "");
         r.publishedAt = sp.getString(KEY_LATEST_PUBLISHED, "");
+        r.apkUrl = sp.getString(KEY_LATEST_APK_URL, "");
+        r.apkName = sp.getString(KEY_LATEST_APK_NAME, "");
+        r.apkSize = sp.getLong(KEY_LATEST_APK_SIZE, 0L);
         return r;
     }
 

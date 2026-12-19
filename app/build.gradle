@@ -10,8 +10,8 @@ android {
         applicationId "com.rainbowcat.dyxuhuohua"
         minSdk 26
         targetSdk 34
-        versionCode 3
-        versionName "1.2"
+        versionCode 4
+        versionName "1.3"
     }
 
     buildTypes {
@@ -25,6 +25,13 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    sourceSets {
+        main {
+            // 复用仓库根目录 shared/ 下的跨平台自动化脚本
+            assets.srcDirs = ['src/main/assets', '../shared']
+        }
     }
 }
 
