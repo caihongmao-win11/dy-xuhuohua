@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dy-xuhuohua · 续火花助手 — 免无障碍的 Android 自动续火花工具</title>
+<meta name="description" content="dy-xuhuohua（续火花助手）是一款运行在 Android 上的本地自动化工具：免无障碍、App 内验证码登录、自动识别火花好友、跳过群聊、每日定时与锁屏执行。">
+<meta name="theme-color" content="#07080c">
+<meta property="og:title" content="dy-xuhuohua · 续火花助手">
+<meta property="og:description" content="免无障碍 · 本地登录 · 自动识别 · 跳过群聊 · 每日定时。让每一簇火花，都不缺席。">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23101217'/%3E%3Cpath d='M35 7c1.5 8-2 12.5-6.5 17-4 4-8.5 8-9 15-2.6-2.2-4-5-4.7-8-4 4.3-6 9.3-5.3 14.8C10.7 54 18.5 60 29 60c11.7 0 20.7-8 21-19.5.3-9-5.6-16.2-10.2-21 1.2 4.4-.5 8-3 9.7.8-7.8-1.8-15.5-1.8-22.2Z' fill='%23ff7a18'/%3E%3Cpath d='M31.6 38c4 3.9 7.2 7.2 6.5 12.3-.6 4.2-4 6.9-8.2 6.9-4.8 0-8.4-3.2-8.2-7.7.2-3.5 2.2-6 4.7-8.2.2 2.4.9 3.7 2.2 4.3-.1-3 .9-5.3 3-7.6Z' fill='%23ffe18a'/%3E%3C/svg%3E">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+/* ============================================================
+   dy-xuhuohua · Official Website
+   Midnight Ember — dark, warm, precise.
+   Single-file, zero external dependencies.
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:92px}
+:root{
+  --bg:#07080c;
+  --bg-soft:#0a0c12;
+  --surface:rgba(255,255,255,.045);
+  --surface-2:rgba(255,255,255,.07);
+  --line:rgba(255,255,255,.09);
+  --line-strong:rgba(255,255,255,.16);
+  --text:#f6f7fb;
+  --muted:#a6aebd;
+  --muted-2:#747d8e;
+  --flame:#ff8a1f;
+  --flame-2:#ffb340;
+  --flame-3:#ff5c2a;
+  --blue:#4f8cff;
+  --green:#3ddc97;
+  --container:1180px;
+  --radius:22px;
+  --font:"HarmonyOS Sans SC","MiSans","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono","Cascadia Code","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--font);
+  font-size:16px;
+  line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  overflow-x:hidden;
+}
+::selection{background:rgba(255,138,31,.35);color:#fff}
+a{color:inherit}
+img,svg{display:block}
+button{font-family:inherit}
+.container{width:min(var(--container),calc(100% - 48px));margin-inline:auto}
+.icon{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.flame-icon{width:1em;height:1em;display:block}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-link{
+  position:fixed;top:-60px;left:16px;z-index:1000;
+  padding:10px 16px;border-radius:10px;background:#fff;color:#08090d;
+  text-decoration:none;font-size:13px;font-weight:700;transition:top .2s;
+}
+.skip-link:focus{top:16px}
+
+/* Ambient background */
+.ambient{
+  position:fixed;inset:0;z-index:-1;overflow:hidden;
+  background:
+    radial-gradient(900px 620px at 82% -6%,rgba(255,122,24,.16),transparent 64%),
+    radial-gradient(820px 620px at -10% 32%,rgba(69,120,255,.12),transparent 66%),
+    radial-gradient(760px 520px at 62% 108%,rgba(255,177,64,.07),transparent 70%),
+    var(--bg);
+}
+.ambient::before{
+  content:"";position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
+  background-size:64px 64px;
+  -webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.85),transparent 86%);
+  mask-image:linear-gradient(to bottom,rgba(0,0,0,.85),transparent 86%);
+}
+
+/* Header */
+.site-header{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  border-bottom:1px solid transparent;
+  transition:background .3s ease,border-color .3s ease,backdrop-filter .3s ease;
+}
+.site-header.scrolled{
+  background:rgba(7,8,12,.78);
+  -webkit-backdrop-filter:blur(18px) saturate(140%);
+  backdrop-filter:blur(18px) saturate(140%);
+  border-bottom-color:var(--line);
+}
+.nav-shell{height:72px;display:flex;align-items:center;justify-content:space-between;gap:20px;position:relative}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--text);flex-shrink:0}
+.brand-mark{
+  width:38px;height:38px;border-radius:12px;background:#fff;
+  display:grid;place-items:center;overflow:hidden;
+  box-shadow:0 6px 22px rgba(255,122,24,.24),inset 0 0 0 1px rgba(0,0,0,.06);
+}
+.brand-mark .flame-icon{width:31px;height:31px}
+.brand-text{display:flex;flex-direction:column;line-height:1.16}
+.brand-text strong{font-size:15px;letter-spacing:.01em;font-weight:700}
+.brand-text span{font-size:10.5px;color:var(--muted-2);letter-spacing:.08em}
+.nav{display:flex;align-items:center;gap:4px}
+.nav a{
+  color:var(--muted);text-decoration:none;font-size:13.5px;
+  padding:8px 13px;border-radius:999px;transition:color .2s,background .2s;
+}
+.nav a:hover,.nav a.active{color:#fff;background:rgba(255,255,255,.065)}
+.nav-actions{display:flex;align-items:center;gap:9px}
+.nav-github{
+  display:inline-flex;align-items:center;gap:7px;color:var(--muted);
+  font-size:13px;text-decoration:none;padding:8px 10px;border-radius:10px;
+  transition:color .2s,background .2s;
+}
+.nav-github:hover{color:#fff;background:rgba(255,255,255,.06)}
+.nav-github .icon{font-size:16px}
+.nav-cta{
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:9px 16px;border-radius:11px;background:#fff;color:#0a0b0f;
+  font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;
+  transition:transform .2s,background .2s,box-shadow .2s;
+}
+.nav-cta:hover{background:#ffe9c8;transform:translateY(-1px);box-shadow:0 8px 24px rgba(255,190,100,.16)}
+.menu-toggle{
+  display:none;width:40px;height:40px;border-radius:11px;
+  border:1px solid var(--line-strong);background:rgba(255,255,255,.04);
+  color:#fff;cursor:pointer;place-items:center;padding:0;
+}
+.menu-toggle .icon{font-size:20px}
+
+/* Buttons */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  min-height:50px;padding:0 22px;border-radius:14px;
+  font-size:14.5px;font-weight:650;text-decoration:none;white-space:nowrap;
+  transition:transform .22s ease,box-shadow .22s ease,background .22s ease,border-color .22s ease;
+}
+.btn .icon{font-size:18px}
+.btn-primary{
+  background:linear-gradient(135deg,#ffc052 0%,#ff8a1f 52%,#ff5f2f 100%);
+  color:#1b0e03;
+  box-shadow:0 14px 42px rgba(255,122,24,.28),inset 0 1px 0 rgba(255,255,255,.35);
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 18px 48px rgba(255,122,24,.36),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn-ghost{
+  background:rgba(255,255,255,.045);border:1px solid var(--line-strong);color:#fff;
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+}
+.btn-ghost:hover{background:rgba(255,255,255,.085);border-color:rgba(255,255,255,.24);transform:translateY(-2px)}
+.btn-sm{min-height:40px;padding:0 16px;border-radius:11px;font-size:13px}
+.btn .arrow{transition:transform .22s ease}
+.btn:hover .arrow{transform:translateX(3px)}
+
+/* Hero */
+.hero{position:relative;padding:150px 0 88px;min-height:860px;display:flex;align-items:center}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:9px;
+  padding:7px 13px;border-radius:999px;
+  border:1px solid rgba(255,170,70,.25);background:rgba(255,138,31,.075);
+  color:#ffd096;font-size:12px;letter-spacing:.04em;
+}
+.pulse-dot{width:7px;height:7px;border-radius:50%;background:var(--flame-2);box-shadow:0 0 0 4px rgba(255,179,64,.14);animation:pulseDot 2.4s ease-in-out infinite}
+@keyframes pulseDot{0%,100%{opacity:.65;transform:scale(.92)}50%{opacity:1;transform:scale(1.12)}}
+.hero h1{
+  margin:24px 0 0;
+  font-size:clamp(46px,6.2vw,84px);
+  line-height:1.06;letter-spacing:-.045em;font-weight:800;
+  text-wrap:balance;
+}
+.hero h1 .gradient{
+  background:linear-gradient(100deg,#ffe4ad 0%,#ffb340 36%,#ff7a18 70%,#ff5837 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero-lede{max-width:590px;margin:26px 0 0;color:var(--muted);font-size:17px;line-height:1.9}
+.hero-lede strong{color:#fff;font-weight:600}
+.hero-actions{display:flex;flex-wrap:wrap;gap:13px;align-items:center;margin-top:34px}
+.hero-link{
+  display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:13.5px;
+  text-decoration:none;padding:10px 6px;margin-left:4px;transition:color .2s;
+}
+.hero-link:hover{color:#fff}
+.hero-link .icon{font-size:16px;transition:transform .2s}
+.hero-link:hover .icon{transform:translateX(3px)}
+.hero-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:30px;color:var(--muted-2);font-size:12.5px}
+.hero-meta span{display:inline-flex;align-items:center;gap:7px}
+.hero-meta i{width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.24)}
+
+/* Hero stage / phone mockup */
+.hero-stage{position:relative;display:flex;justify-content:center;align-items:center;min-height:650px}
+.stage-glow{
+  position:absolute;width:540px;height:540px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,122,24,.24) 0%,rgba(255,122,24,.07) 38%,transparent 68%);
+  filter:blur(8px);top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;
+}
+.stage-ring{
+  position:absolute;width:510px;height:510px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.075);top:50%;left:50%;
+  transform:translate(-50%,-50%);pointer-events:none;
+}
+.stage-ring::before{
+  content:"";position:absolute;inset:-44px;border-radius:50%;
+  border:1px dashed rgba(255,255,255,.055);
+}
+.stage-ring::after{
+  content:"";position:absolute;top:8%;right:13%;width:8px;height:8px;border-radius:50%;
+  background:var(--flame-2);box-shadow:0 0 18px rgba(255,179,64,.8);
+}
+.phone{
+  position:relative;z-index:2;width:312px;padding:9px;border-radius:48px;
+  background:linear-gradient(145deg,#3e4350 0%,#171a23 28%,#080a0f 68%,#2a2e3a 100%);
+  box-shadow:0 50px 120px rgba(0,0,0,.68),0 0 0 1px rgba(255,255,255,.15),inset 0 0 0 1px rgba(255,255,255,.08);
+  transform:rotate(-2deg);animation:phoneFloat 8s ease-in-out infinite;
+}
+@keyframes phoneFloat{0%,100%{transform:rotate(-2deg) translateY(0)}50%{transform:rotate(-2deg) translateY(-10px)}}
+.phone::before{
+  content:"";position:absolute;z-index:5;top:20px;left:50%;transform:translateX(-50%);
+  width:78px;height:21px;border-radius:999px;background:#06070a;
+  border:1px solid rgba(255,255,255,.06);
+}
+.phone-screen{
+  border-radius:40px;overflow:hidden;background:#eef1f6;color:#111827;
+  min-height:626px;padding:12px 13px 16px;display:flex;flex-direction:column;gap:10px;
+  position:relative;
+}
+.mock-status{display:flex;justify-content:space-between;align-items:center;padding:5px 9px 3px;font-size:10px;font-weight:800;color:#111827;letter-spacing:.01em}
+.mock-status .right{display:flex;align-items:center;gap:5px}
+.mock-signal{display:flex;align-items:flex-end;gap:1.5px;height:8px}
+.mock-signal i{display:block;width:2px;background:#111827;border-radius:1px}
+.mock-signal i:nth-child(1){height:3px}.mock-signal i:nth-child(2){height:4.5px}.mock-signal i:nth-child(3){height:6px}.mock-signal i:nth-child(4){height:8px}
+.mock-battery{width:19px;height:9px;border:1.4px solid #111827;border-radius:2.5px;position:relative;padding:1px}
+.mock-battery::after{content:"";position:absolute;right:-3px;top:2px;width:1.6px;height:3px;border-radius:0 1px 1px 0;background:#111827}
+.mock-battery i{display:block;width:78%;height:100%;border-radius:1px;background:#111827}
+.mock-appbar{display:flex;align-items:center;gap:9px;padding:2px 2px 1px}
+.mock-logo{width:34px;height:34px;border-radius:11px;background:#fff;display:grid;place-items:center;box-shadow:0 3px 10px rgba(20,30,60,.1);flex-shrink:0}
+.mock-logo .flame-icon{width:28px;height:28px}
+.mock-appbar .who{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.mock-appbar strong{font-size:12.5px;font-weight:800;letter-spacing:.01em}
+.mock-appbar small{font-size:9px;color:#7b8496;margin-top:1px}
+.mock-appbar .more{margin-left:auto;width:25px;height:25px;border-radius:50%;background:#fff;display:grid;place-items:center;color:#6c7586;font-size:13px;font-weight:800;box-shadow:0 2px 7px rgba(20,30,60,.07)}
+.mock-blue{
+  border-radius:21px;padding:14px 15px 13px;color:#fff;position:relative;overflow:hidden;
+  background:linear-gradient(140deg,#4b92ff 0%,#2f72f4 52%,#225ae3 100%);
+  box-shadow:0 12px 28px rgba(46,110,244,.3);
+}
+.mock-blue::after{content:"";position:absolute;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.12);right:-62px;top:-76px}
+.mock-blue-top{display:flex;align-items:center;justify-content:space-between;font-size:9.5px;opacity:.92}
+.mock-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.18);font-size:8.5px;font-weight:700}
+.mock-pill i{width:4px;height:4px;border-radius:50%;background:#8af7c5;box-shadow:0 0 6px rgba(138,247,197,.8)}
+.mock-big{display:flex;align-items:center;gap:9px;margin-top:8px}
+.mock-big strong{font-size:40px;line-height:1;letter-spacing:-.04em;font-weight:800}
+.mock-big span{font-size:9.5px;line-height:1.45;opacity:.9}
+.mock-split{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,.2)}
+.mock-split div{display:flex;flex-direction:column;gap:1px}
+.mock-split span{font-size:8px;opacity:.75}
+.mock-split strong{font-size:11.5px;font-weight:700}
+.mock-split small{font-size:7.5px;font-weight:500;opacity:.8;margin-left:2px}
+.mock-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mock-mini{background:#fff;border-radius:15px;padding:9px 10px;display:flex;align-items:center;gap:7px;box-shadow:0 3px 10px rgba(20,30,60,.055)}
+.mock-mini-icon{width:24px;height:24px;border-radius:8px;background:#eef4ff;color:#2f72f4;display:grid;place-items:center;flex-shrink:0;font-size:13px}
+.mock-mini-icon.orange{background:#fff4e4;color:#f08317}
+.mock-mini-txt{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mock-mini strong{font-size:9.5px;font-weight:750;color:#1a2233;line-height:1}
+.mock-switch{margin-left:auto;width:22px;height:12px;border-radius:999px;background:#3d7ef7;position:relative;flex-shrink:0}
+.mock-switch::after{content:"";position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:50%;background:#fff}
+.mock-panel{background:#fff;border-radius:17px;padding:11px 12px 12px;box-shadow:0 3px 12px rgba(20,30,60,.055);flex:1}
+.mock-panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+.mock-panel-head>span:first-child{font-size:10px;font-weight:800;color:#1a2233}
+.mock-ok{font-size:8px;padding:2.5px 6px;border-radius:999px;background:#e9fbf3;color:#109c6d;font-weight:700}
+.mock-log{display:flex;align-items:center;gap:6px;padding:5px 0;font-size:8.5px;color:#5d6779;border-bottom:1px solid #f0f2f6}
+.mock-log:last-of-type{border-bottom:0}
+.mock-log i{width:5px;height:5px;border-radius:50%;background:#6d98ff;flex-shrink:0}
+.mock-log i.amber{background:#ffb340}.mock-log i.green{background:#2dcc8d}
+.mock-log em{margin-left:auto;font-style:normal;font-family:var(--mono);font-size:7.5px;color:#8892a4}
+.mock-progress{height:5px;border-radius:999px;background:#edf0f5;overflow:hidden;margin-top:5px}
+.mock-progress span{display:block;width:100%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#3d7ef7,#62a2ff)}
+.mock-save{margin-top:auto;height:35px;border-radius:12px;background:#2f72f4;color:#fff;display:grid;place-items:center;font-size:10px;font-weight:750;box-shadow:0 7px 16px rgba(47,114,244,.25)}
+.float-card{
+  position:absolute;z-index:4;display:flex;align-items:center;gap:10px;
+  padding:11px 13px;border-radius:16px;
+  background:rgba(13,16,24,.82);border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  animation:floatCard 7s ease-in-out infinite;
+}
+@keyframes floatCard{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.float-icon{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px;flex-shrink:0}
+.float-icon.green{background:rgba(61,220,151,.13);color:#5fe7b0;border:1px solid rgba(61,220,151,.2)}
+.float-icon.amber{background:rgba(255,138,31,.14);border:1px solid rgba(255,138,31,.22)}
+.float-icon.amber .flame-icon{width:20px;height:20px}
+.float-icon.blue{background:rgba(79,140,255,.14);color:#8bb4ff;border:1px solid rgba(79,140,255,.2)}
+.float-card .txt{display:flex;flex-direction:column;line-height:1.35}
+.float-card strong{font-size:11.5px;font-weight:700;color:#fff;white-space:nowrap}
+.float-card span{font-size:10px;color:var(--muted);white-space:nowrap}
+.float-a{top:92px;left:-4px;animation-delay:-1.2s}
+.float-b{bottom:84px;right:-10px;animation-delay:-3.4s}
+.float-c{top:78px;right:-22px;animation-delay:-2.1s}
+
+/* Stats strip */
+.stats-strip{position:relative;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(255,255,255,.018)}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr)}
+.stat{padding:25px 24px;border-left:1px solid var(--line)}
+.stat:first-child{border-left:0}
+.stat strong{display:block;font-size:29px;line-height:1.15;letter-spacing:-.03em;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.stat strong small{font-size:11.5px;font-weight:600;letter-spacing:.02em;color:var(--flame-2);margin-left:3px}
+.stat span{display:block;margin-top:7px;color:var(--muted-2);font-size:12px;line-height:1.5}
+
+/* Sections */
+.section{position:relative;padding:112px 0}
+.section-alt{
+  background:linear-gradient(180deg,transparent,rgba(255,255,255,.018) 18%,rgba(255,255,255,.018) 82%,transparent);
+  border-top:1px solid rgba(255,255,255,.045);border-bottom:1px solid rgba(255,255,255,.045);
+}
+.section-head{max-width:740px;margin-bottom:48px}
+.section-head.center{margin-left:auto;margin-right:auto;text-align:center}
+.kicker{
+  display:inline-flex;align-items:center;gap:9px;
+  color:var(--flame-2);font-family:var(--mono);font-size:11.5px;font-weight:600;
+  letter-spacing:.18em;text-transform:uppercase;margin-bottom:14px;
+}
+.kicker::before{content:"";width:22px;height:1px;background:linear-gradient(90deg,var(--flame),transparent)}
+.section-head.center .kicker::after{content:"";width:22px;height:1px;background:linear-gradient(90deg,transparent,var(--flame))}
+.section-head h2{margin:0;font-size:clamp(32px,4.2vw,52px);line-height:1.16;letter-spacing:-.035em;font-weight:760;text-wrap:balance}
+.section-head p{margin:18px 0 0;color:var(--muted);font-size:16px;line-height:1.85;max-width:680px}
+.section-head.center p{margin-left:auto;margin-right:auto}
+
+/* Features */
+.features-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.feature-card{
+  grid-column:span 4;position:relative;overflow:hidden;
+  padding:26px;border-radius:var(--radius);
+  background:linear-gradient(180deg,rgba(255,255,255,.058),rgba(255,255,255,.026));
+  border:1px solid var(--line);
+  transition:transform .35s cubic-bezier(.22,.61,.36,1),border-color .35s,background .35s;
+}
+.feature-card::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(340px 200px at 15% 0%,rgba(255,138,31,.1),transparent 70%);
+  opacity:0;transition:opacity .35s;
+}
+.feature-card:hover{transform:translateY(-4px);border-color:rgba(255,160,70,.3);background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.032))}
+.feature-card:hover::before{opacity:1}
+.feature-card.wide{grid-column:span 7;display:grid;grid-template-columns:1.06fr .94fr;gap:24px;align-items:center}
+.feature-card.medium{grid-column:span 5}
+.feature-card .f-icon{
+  width:42px;height:42px;border-radius:13px;display:grid;place-items:center;
+  background:rgba(255,138,31,.1);border:1px solid rgba(255,138,31,.2);color:var(--flame-2);
+  font-size:20px;margin-bottom:19px;position:relative;z-index:1;
+}
+.feature-card .f-icon.blue{background:rgba(79,140,255,.1);border-color:rgba(79,140,255,.2);color:#8bb4ff}
+.f-index{
+  position:absolute;top:24px;right:24px;font-family:var(--mono);font-size:10.5px;
+  letter-spacing:.12em;color:rgba(255,255,255,.22);
+}
+.feature-card h3{margin:0 0 9px;font-size:19.5px;line-height:1.35;letter-spacing:-.015em;font-weight:700;position:relative;z-index:1}
+.feature-card p{margin:0;color:var(--muted);font-size:14px;line-height:1.82;position:relative;z-index:1}
+.f-body{position:relative;z-index:1}
+.scan-mock{
+  position:relative;z-index:1;padding:8px;border-radius:16px;
+  background:rgba(4,6,10,.42);border:1px solid rgba(255,255,255,.085);
+}
+.scan-row{display:flex;align-items:center;gap:9px;padding:9px 8px;border-radius:11px}
+.scan-row+.scan-row{border-top:1px solid rgba(255,255,255,.055)}
+.avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:750;color:#fff;flex-shrink:0}
+.avatar-a{background:linear-gradient(135deg,#ffb347,#ff6a3d)}
+.avatar-b{background:linear-gradient(135deg,#5b9dff,#3f6df0)}
+.avatar-c{background:linear-gradient(135deg,#7d8799,#555e6e)}
+.scan-meta{display:flex;flex-direction:column;min-width:0;gap:1px;line-height:1.35}
+.scan-meta strong{font-size:11.5px;font-weight:650;color:#eef1f6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scan-meta span{font-size:9.5px;color:var(--muted-2)}
+.streak{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:10px;color:#ffc46b;white-space:nowrap}
+.streak .flame-icon{width:12px;height:12px}
+.scan-row.skipped{opacity:.5}
+.scan-row.skipped .scan-meta strong{text-decoration:line-through;color:#b6becb}
+.skip-tag{margin-left:auto;font-size:9.5px;padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.08);color:#95a0b2;white-space:nowrap}
+.flow-pills{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:21px;position:relative;z-index:1}
+.flow-pills .pill{
+  display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:10px;
+  background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);
+  color:#cdd4e0;font-size:11px;white-space:nowrap;
+}
+.flow-pills .pill .icon{font-size:13px;color:var(--flame-2)}
+.flow-pills .sep{width:12px;height:1px;background:rgba(255,255,255,.18)}
+
+/* Workflow */
+.workflow-grid{display:grid;grid-template-columns:.92fr 1.08fr;gap:58px;align-items:center}
+.workflow-copy .section-head{margin-bottom:0}
+.ws-list{margin-top:34px;border-top:1px solid var(--line)}
+.ws-item{display:flex;gap:16px;padding:17px 0;border-bottom:1px solid var(--line)}
+.ws-num{
+  width:31px;height:31px;border-radius:10px;display:grid;place-items:center;flex-shrink:0;
+  font-family:var(--mono);font-size:11px;font-weight:600;color:#ffd095;
+  background:rgba(255,138,31,.1);border:1px solid rgba(255,138,31,.22);
+}
+.ws-item h4{margin:2px 0 4px;font-size:15.5px;font-weight:700;letter-spacing:-.005em}
+.ws-item p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.75}
+.terminal{
+  border-radius:20px;overflow:hidden;border:1px solid var(--line-strong);
+  background:#090b11;box-shadow:0 34px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.05);
+  transform:perspective(1400px) rotateY(-1.5deg);
+}
+.terminal-bar{display:flex;align-items:center;gap:10px;padding:12px 16px;background:rgba(255,255,255,.035);border-bottom:1px solid var(--line)}
+.terminal-dots{display:flex;gap:6px}
+.terminal-dots i{width:9px;height:9px;border-radius:50%;background:#3a3f4b}
+.terminal-dots i:nth-child(1){background:#ff6258}.terminal-dots i:nth-child(2){background:#ffbd2e}.terminal-dots i:nth-child(3){background:#28c840}
+.terminal-title{margin-left:6px;font-family:var(--mono);font-size:11px;color:var(--muted-2);letter-spacing:.02em}
+.terminal-live{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;color:#7f8a9c}
+.terminal-live i{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(61,220,151,.8)}
+.terminal-body{padding:20px 18px 22px;font-family:var(--mono);font-size:12.5px;line-height:1.95;color:#c7cfde;overflow-x:auto}
+.t-line{display:flex;gap:12px;white-space:nowrap}
+.t-time{color:#586274;flex-shrink:0}
+.t-ok{color:#58dfa9}.t-warn{color:#ffc46b}.t-blue{color:#7faaff}.t-dim{color:#727d90}
+.t-cursor{display:inline-block;width:7px;height:14px;background:var(--flame-2);vertical-align:-2px;margin-left:3px;animation:blink 1.1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+
+/* Quick start */
+.steps-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.step-card{
+  position:relative;overflow:hidden;padding:28px;border-radius:24px;
+  background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.025));
+  border:1px solid var(--line);transition:transform .35s,border-color .35s;
+}
+.step-card:hover{transform:translateY(-4px);border-color:rgba(255,160,70,.28)}
+.step-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}
+.step-no{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--flame-2);padding:5px 9px;border-radius:8px;background:rgba(255,138,31,.09);border:1px solid rgba(255,138,31,.18)}
+.step-icon{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.055);border:1px solid var(--line);color:#dfe5ef;font-size:18px}
+.step-card h3{margin:0 0 10px;font-size:19px;line-height:1.35;font-weight:700}
+.step-card p{margin:0;color:var(--muted);font-size:14px;line-height:1.85}
+.step-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:20px}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:8px;font-size:10.5px;color:#bfc8d7;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.075)}
+.quick-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:34px}
+.quick-note{margin:16px 0 0;text-align:center;color:var(--muted-2);font-size:12.5px}
+.quick-note a{color:#d5dce8;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.22);padding-bottom:1px;transition:color .2s,border-color .2s}
+.quick-note a:hover{color:var(--flame-2);border-color:rgba(255,179,64,.5)}
+
+/* Download */
+.download-section{padding-top:96px}
+.download-card{
+  position:relative;overflow:hidden;border-radius:30px;padding:46px;
+  border:1px solid rgba(255,160,70,.25);
+  background:
+    radial-gradient(700px 320px at 88% 6%,rgba(255,122,24,.17),transparent 70%),
+    radial-gradient(500px 280px at 4% 100%,rgba(79,140,255,.09),transparent 70%),
+    linear-gradient(145deg,rgba(255,255,255,.072),rgba(255,255,255,.024));
+}
+.download-card::after{content:"";position:absolute;right:-80px;bottom:-130px;width:320px;height:320px;border-radius:50%;background:rgba(255,122,24,.13);filter:blur(70px);pointer-events:none}
+.download-grid{position:relative;z-index:1;display:grid;grid-template-columns:1.12fr .88fr;gap:42px;align-items:center}
+.download-copy .kicker{margin-bottom:12px}
+.download-copy h2{margin:0;font-size:clamp(30px,3.8vw,46px);line-height:1.18;letter-spacing:-.035em;font-weight:760}
+.download-copy h2 em{font-style:normal;color:var(--flame-2)}
+.download-copy p{margin:16px 0 0;color:var(--muted);font-size:15.5px;line-height:1.85;max-width:560px}
+.release-bullets{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.release-bullets span{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:#d4dbe8;padding:5px 9px;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.release-bullets i{width:5px;height:5px;border-radius:50%;background:var(--flame-2)}
+.download-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.clone-box{display:flex;align-items:center;gap:8px;margin-top:22px;padding:9px 9px 9px 14px;border-radius:12px;background:rgba(0,0,0,.32);border:1px solid var(--line);max-width:100%;font-family:var(--mono);font-size:11.5px;color:#cbd3e2}
+.clone-box code{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;background:none;padding:0;font-family:inherit;scrollbar-width:none}
+.clone-box code::-webkit-scrollbar{display:none}
+.copy-btn{display:inline-flex;align-items:center;gap:5px;flex-shrink:0;border:1px solid var(--line-strong);background:rgba(255,255,255,.06);color:#e8ecf4;border-radius:8px;padding:6px 9px;font-size:10.5px;cursor:pointer;transition:background .2s,border-color .2s}
+.copy-btn:hover{background:rgba(255,255,255,.11);border-color:rgba(255,255,255,.24)}
+.copy-btn .icon{font-size:13px}
+.spec-panel{background:rgba(5,7,11,.55);border:1px solid var(--line);border-radius:20px;padding:20px 22px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.spec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:15px;border-bottom:1px solid rgba(255,255,255,.075)}
+.spec-version{display:flex;align-items:center;gap:9px}
+.spec-version .badge{font-family:var(--mono);font-size:10px;color:#1b0e03;background:linear-gradient(135deg,#ffc052,#ff8a1f);padding:4px 8px;border-radius:7px;font-weight:800}
+.spec-version strong{font-size:15px;font-weight:700}
+.spec-latest{font-size:10.5px;color:#65e3ae;display:inline-flex;align-items:center;gap:5px}
+.spec-latest i{width:5px;height:5px;border-radius:50%;background:var(--green)}
+.spec-row{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.055);font-size:12.5px}
+.spec-row:last-child{border-bottom:0;padding-bottom:0}
+.spec-row span{color:var(--muted-2);flex-shrink:0}
+.spec-row strong{font-family:var(--mono);font-size:11.5px;font-weight:500;color:#e4e9f2;text-align:right;overflow-wrap:anywhere}
+
+/* FAQ */
+.faq-list{max-width:860px;margin:46px auto 0;display:flex;flex-direction:column;gap:11px}
+.faq-item{
+  border:1px solid var(--line);border-radius:18px;overflow:hidden;
+  background:var(--surface);transition:border-color .25s,background .25s;
+}
+.faq-item.open{border-color:rgba(255,150,60,.32);background:rgba(255,255,255,.055)}
+.faq-q{
+  width:100%;display:flex;justify-content:space-between;align-items:center;gap:20px;
+  padding:19px 21px;background:none;border:0;color:var(--text);
+  font-size:15px;font-weight:650;line-height:1.5;text-align:left;cursor:pointer;
+}
+.faq-q .q-text{display:flex;align-items:center;gap:12px}
+.q-index{font-family:var(--mono);font-size:10.5px;color:var(--muted-2);font-weight:500}
+.faq-icon{
+  width:26px;height:26px;border-radius:50%;border:1px solid var(--line-strong);
+  display:grid;place-items:center;flex-shrink:0;color:var(--muted);
+  transition:transform .3s ease,background .3s,border-color .3s,color .3s;
+}
+.faq-icon .icon{font-size:13px}
+.faq-item.open .faq-icon{transform:rotate(45deg);background:rgba(255,138,31,.16);border-color:rgba(255,138,31,.35);color:var(--flame-2)}
+.faq-a{max-height:0;overflow:hidden;transition:max-height .36s ease}
+.faq-a-inner{padding:0 21px 20px 21px;color:var(--muted);font-size:14px;line-height:1.88}
+.faq-a-inner p{margin:0}
+.faq-a-inner code{font-family:var(--mono);font-size:12.5px;color:#ffd08a;background:rgba(255,138,31,.1);padding:1px 5px;border-radius:5px}
+
+/* Disclaimer */
+.disclaimer-card{
+  position:relative;overflow:hidden;border-radius:28px;padding:44px;
+  border:1px solid rgba(255,170,70,.24);
+  background:
+    radial-gradient(620px 300px at 4% 0%,rgba(255,138,31,.12),transparent 70%),
+    linear-gradient(135deg,rgba(255,255,255,.055),rgba(255,255,255,.022));
+}
+.disclaimer-card::before{content:"";position:absolute;right:-80px;top:-100px;width:300px;height:300px;border-radius:50%;background:rgba(255,160,60,.1);filter:blur(70px);pointer-events:none}
+.disclaimer-copy{position:relative;z-index:1;max-width:740px}
+.disclaimer-copy .kicker{margin-bottom:12px}
+.disclaimer-copy h2{margin:0;font-size:clamp(30px,3.8vw,46px);line-height:1.18;letter-spacing:-.035em;font-weight:760}
+.disclaimer-copy p{margin:16px 0 0;color:var(--muted);font-size:15px;line-height:1.85}
+.disclaimer-grid{position:relative;z-index:1;display:grid;grid-template-columns:repeat(2,1fr);gap:13px;margin-top:30px}
+.disclaimer-item{display:flex;gap:13px;padding:18px;border-radius:16px;background:rgba(7,8,12,.5);border:1px solid rgba(255,255,255,.075)}
+.d-num{font-family:var(--mono);font-size:11px;color:#ffc784;flex-shrink:0;padding-top:2px;letter-spacing:.08em}
+.disclaimer-item h4{margin:0 0 5px;font-size:14px;font-weight:700}
+.disclaimer-item p{margin:0;color:var(--muted);font-size:13px;line-height:1.78}
+.disclaimer-foot{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;margin-top:24px;padding-top:20px;border-top:1px solid rgba(255,255,255,.075);font-size:12.5px;color:var(--muted-2)}
+.disclaimer-foot a{display:inline-flex;align-items:center;gap:6px;color:#ffe0b3;text-decoration:none;font-size:12.5px;transition:color .2s}
+.disclaimer-foot a:hover{color:#fff}
+.disclaimer-foot a .icon{font-size:14px}
+
+/* Footer */
+.site-footer{padding:54px 0 26px;border-top:1px solid var(--line);background:rgba(4,5,8,.36)}
+.footer-grid{display:grid;grid-template-columns:1.5fr .75fr .75fr;gap:40px}
+.footer-brand .brand{margin-bottom:16px}
+.footer-brand p{margin:0;max-width:360px;color:var(--muted-2);font-size:13px;line-height:1.8}
+.footer-col h5{margin:4px 0 14px;font-size:11.5px;color:var(--muted-2);letter-spacing:.12em;text-transform:uppercase;font-weight:600}
+.footer-col a{display:block;color:var(--muted);text-decoration:none;font-size:13px;padding:5px 0;transition:color .2s}
+.footer-col a:hover{color:#fff}
+.footer-bottom{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;margin-top:40px;padding-top:20px;border-top:1px solid rgba(255,255,255,.065);color:var(--muted-2);font-size:11.5px}
+.footer-bottom .dot{color:rgba(255,255,255,.2);margin:0 7px}
+
+/* Floating controls */
+.to-top{
+  position:fixed;right:22px;bottom:24px;z-index:90;width:42px;height:42px;border-radius:50%;
+  border:1px solid var(--line-strong);background:rgba(12,15,22,.82);color:#fff;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  display:grid;place-items:center;cursor:pointer;font-size:17px;
+  opacity:0;visibility:hidden;transform:translateY(8px);
+  transition:opacity .25s,visibility .25s,transform .25s,background .2s;
+  box-shadow:0 10px 30px rgba(0,0,0,.35);
+}
+.to-top.show{opacity:1;visibility:visible;transform:none}
+.to-top:hover{background:rgba(255,255,255,.1)}
+.to-top .icon{transform:rotate(-90deg)}
+.toast{
+  position:fixed;left:50%;bottom:28px;z-index:200;transform:translate(-50%,16px);
+  padding:10px 16px;border-radius:11px;background:rgba(18,21,30,.95);color:#fff;
+  border:1px solid var(--line-strong);font-size:12.5px;box-shadow:0 16px 40px rgba(0,0,0,.45);
+  opacity:0;visibility:hidden;transition:opacity .25s,transform .25s,visibility .25s;pointer-events:none;
+  white-space:nowrap;
+}
+.toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+
+/* Reveal animation */
+.js .reveal{opacity:0;transform:translateY(20px);transition:opacity .65s cubic-bezier(.22,.61,.36,1) var(--delay,0ms),transform .65s cubic-bezier(.22,.61,.36,1) var(--delay,0ms)}
+.js .reveal.visible{opacity:1;transform:none}
+.features-grid .reveal:nth-child(2){--delay:60ms}
+.features-grid .reveal:nth-child(3){--delay:120ms}
+.features-grid .reveal:nth-child(4){--delay:40ms}
+.features-grid .reveal:nth-child(5){--delay:90ms}
+.features-grid .reveal:nth-child(6){--delay:50ms}
+.features-grid .reveal:nth-child(7){--delay:100ms}
+.features-grid .reveal:nth-child(8){--delay:150ms}
+.steps-grid .reveal:nth-child(2){--delay:70ms}
+.steps-grid .reveal:nth-child(3){--delay:140ms}
+.stats-grid .reveal:nth-child(2){--delay:70ms}
+.stats-grid .reveal:nth-child(3){--delay:140ms}
+.stats-grid .reveal:nth-child(4){--delay:210ms}
+
+/* Responsive */
+@media (max-width:1060px){
+  .hero-grid{grid-template-columns:1fr;gap:34px}
+  .hero{padding-top:128px;min-height:auto}
+  .hero-copy{max-width:760px}
+  .hero-stage{min-height:610px}
+  .feature-card,.feature-card.wide,.feature-card.medium{grid-column:span 6}
+  .feature-card.wide{display:block}
+  .scan-mock{margin-top:20px}
+  .workflow-grid{grid-template-columns:1fr;gap:34px}
+  .workflow-copy .section-head{margin-bottom:0}
+  .download-grid{grid-template-columns:1fr;gap:30px}
+  .spec-panel{max-width:560px}
+}
+@media (max-width:920px){
+  .menu-toggle{display:grid}
+  .nav{
+    position:absolute;top:66px;left:0;right:0;flex-direction:column;align-items:stretch;gap:2px;
+    padding:10px;border-radius:18px;background:rgba(12,14,20,.97);
+    border:1px solid var(--line-strong);box-shadow:0 24px 60px rgba(0,0,0,.55);
+    -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+    opacity:0;visibility:hidden;transform:translateY(-8px) scale(.98);transform-origin:top right;
+    transition:opacity .22s,visibility .22s,transform .22s;
+  }
+  .nav.open{opacity:1;visibility:visible;transform:none}
+  .nav a{padding:12px 14px;border-radius:12px;font-size:15px}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .stat:nth-child(3){border-left:0}
+  .stat:nth-child(1),.stat:nth-child(2){border-bottom:1px solid var(--line)}
+  .steps-grid{grid-template-columns:1fr}
+  .step-top{margin-bottom:20px}
+  .footer-grid{grid-template-columns:1fr 1fr;gap:30px}
+  .footer-brand{grid-column:1/-1}
+  .section{padding:88px 0}
+  .terminal{transform:none}
+}
+@media (max-width:680px){
+  .container{width:min(100% - 32px,var(--container))}
+  .nav-shell{height:64px}
+  .brand-text span{display:none}
+  .nav-github span{display:none}
+  .nav-github{padding:8px;border:1px solid var(--line);border-radius:10px}
+  .nav-cta{padding:8px 12px;font-size:12px}
+  .nav{top:60px}
+  .hero{padding:112px 0 64px}
+  .hero h1{font-size:clamp(43px,12.5vw,60px);letter-spacing:-.04em}
+  .hero-lede{font-size:15.5px;margin-top:20px}
+  .hero-actions{gap:10px;margin-top:28px}
+  .btn{min-height:48px;padding:0 18px;font-size:14px}
+  .hero-link{width:100%;padding-left:4px;margin-top:2px}
+  .hero-stage{min-height:570px;margin-top:12px}
+  .stage-glow{width:360px;height:360px}
+  .stage-ring{width:350px;height:350px}
+  .stage-ring::before{inset:-28px}
+  .phone{width:282px;border-radius:44px;padding:8px}
+  .phone::before{top:18px;width:70px;height:19px}
+  .phone-screen{border-radius:37px;min-height:582px;padding:10px 11px 14px;gap:9px}
+  .mock-big strong{font-size:36px}
+  .float-card{padding:9px 10px;gap:7px;border-radius:13px}
+  .float-icon{width:26px;height:26px;font-size:13px}
+  .float-card strong{font-size:10px}
+  .float-card span{font-size:8.5px}
+  .float-a{top:34px;left:0}
+  .float-b{bottom:36px;right:0}
+  .float-c{display:none}
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .stat{padding:20px 16px}
+  .stat strong{font-size:25px}
+  .stat span{font-size:11px}
+  .section{padding:74px 0}
+  .section-head{margin-bottom:34px}
+  .section-head p{font-size:14.5px}
+  .features-grid{grid-template-columns:1fr;gap:12px}
+  .feature-card,.feature-card.wide,.feature-card.medium{grid-column:auto;padding:22px}
+  .feature-card h3{font-size:18.5px}
+  .feature-card p{font-size:13.5px}
+  .f-index{top:21px;right:21px}
+  .workflow-grid{gap:26px}
+  .terminal-body{font-size:11px;padding:16px 13px}
+  .t-line{gap:8px;white-space:normal}
+  .t-time{flex-shrink:0}
+  .steps-grid{gap:12px}
+  .step-card{padding:23px}
+  .download-card{padding:26px 20px;border-radius:24px}
+  .download-copy p{font-size:14px}
+  .spec-panel{padding:17px}
+  .clone-box{font-size:10.5px}
+  .copy-btn span{display:none}
+  .faq-q{padding:17px 16px;font-size:14px}
+  .faq-a-inner{padding:0 16px 17px;font-size:13.5px}
+  .disclaimer-card{padding:26px 20px;border-radius:24px}
+  .disclaimer-grid{grid-template-columns:1fr;margin-top:24px}
+  .disclaimer-item{padding:15px}
+  .disclaimer-foot{align-items:flex-start;flex-direction:column}
+  .footer-grid{grid-template-columns:1fr 1fr}
+  .footer-col:first-of-type{grid-column:auto}
+  .footer-bottom{flex-direction:column;gap:6px}
+  .to-top{right:14px;bottom:16px;width:38px;height:38px}
+}
+@media (max-width:380px){
+  .hero h1{font-size:40px}
+  .phone{width:264px}
+  .float-a{left:0}.float-b{right:0}
+  .nav-cta{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+  .js .reveal{opacity:1 !important;transform:none !important}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主要内容</a>
+<div class="ambient" aria-hidden="true"></div>
+
+<!-- SVG icon sprite -->
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+  <defs>
+    <linearGradient id="flameGrad" x1="18%" y1="92%" x2="82%" y2="8%">
+      <stop offset="0" stop-color="#ffb42e"/>
+      <stop offset=".55" stop-color="#ff7a18"/>
+      <stop offset="1" stop-color="#ff4b2b"/>
+    </linearGradient>
+  </defs>
+  <symbol id="i-flame" viewBox="0 0 64 64">
+    <path fill="url(#flameGrad)" d="M35.2 5.8c1.7 8.2-1.9 13.2-6.7 17.7-4 3.8-8.8 8-9.2 15-2.6-2.2-4.1-5.2-4.8-8.1-4 4.4-6.1 9.5-5.4 15.2C10 54 18 60.8 29 60.8c12 0 21.3-8.3 21.7-20.1.3-9.3-5.8-16.8-10.5-21.7 1.2 4.5-.5 8.2-3.1 10 .8-8.1-1.9-16-1.9-23.2Z"/>
+    <path fill="#ffe18a" opacity=".96" d="M32 37.4c4.1 4 7.5 7.4 6.8 12.8-.6 4.3-4.2 7.1-8.5 7.1-5 0-8.7-3.3-8.5-7.9.2-3.7 2.2-6.2 4.8-8.5.2 2.5 1 3.9 2.3 4.5-.1-3.1.9-5.5 3.1-8Z"/>
+  </symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 20h16"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m0 0-5.5-5.5M19 12l-5.5 5.5"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-1.9c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 .1.72 1.56 1.57 1.9.97.31 2.1.12 2.56-.22.1-.69.39-1.16.7-1.43-2.5-.28-5.13-1.25-5.13-5.57 0-1.23.44-2.24 1.16-3.03-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.1 1.16a10.75 10.75 0 0 1 5.64 0c2.15-1.46 3.1-1.16 3.1-1.16.61 1.55.23 2.7.11 2.98.72.79 1.16 1.8 1.16 3.03 0 4.33-2.64 5.28-5.15 5.56.4.35.76 1.04.76 2.1v3.1c0 .3.2.65.78.54A11.2 11.2 0 0 0 12 .8Z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.3 2.9 7.8 7 9.5 4.1-1.7 7-5.2 7-9.5V6l-7-3Z"/><path d="m9 12 2.1 2.1L15 10.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M10 18.5h4"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3 1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3ZM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2ZM5.5 15.5l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6.6-1.6Z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.5 6.2A10.9 10.9 0 0 1 12 6c5 0 8.5 4.1 9.5 6-.5 1-1.6 2.5-3.2 3.8M6.2 7.8C4.4 9 3.2 10.6 2.5 12c1 1.9 4.4 6 9.5 6 1.5 0 2.8-.3 4-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="m13 2-8 11h6l-1 9 8-11h-6l1-9Z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 2.8 19.5h18.4L12 3.5Z"/><path d="M12 9v4.5M12 16.5h.01"/></symbol>
+</svg>
+
+<header class="site-header" id="siteHeader">
+  <div class="container nav-shell">
+    <a class="brand" href="#top" aria-label="dy-xuhuohua 首页">
+      <span class="brand-mark" aria-hidden="true"><svg class="flame-icon"><use href="#i-flame"></use></svg></span>
+      <span class="brand-text"><strong>dy-xuhuohua</strong><span>续火花助手</span></span>
+    </a>
+    <nav class="nav" id="siteNav" aria-label="主导航">
+      <a href="#features">核心功能</a>
+      <a href="#workflow">工作流程</a>
+      <a href="#quickstart">使用教程</a>
+      <a href="#download">下载</a>
+      <a href="#faq">常见问题</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="nav-github" href="https://github.com/caihongmao-win11/dy-xuhuohua" target="_blank" rel="noopener" aria-label="在 GitHub 查看源码">
+        <svg class="icon"><use href="#i-github"></use></svg><span>GitHub</span>
+      </a>
+      <a class="nav-cta" href="#download">下载 APK</a>
+      <button class="menu-toggle" id="menuToggle" type="button" aria-label="打开导航菜单" aria-controls="siteNav" aria-expanded="false">
+        <svg class="icon"><use href="#i-menu"></use></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <!-- ================= HERO ================= -->
+  <section class="hero" id="top">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span>v1.0 已发布 · MIT 开源</div>
+        <h1>让每一簇火花，<br><span class="gradient">都不缺席。</span></h1>
+        <p class="hero-lede"><strong>dy-xuhuohua（续火花助手）</strong>是一款运行在 Android 上的本地自动化工具。免无障碍、本地登录、自动识别、跳过群聊、每日定时，把重复的每日问候交给它。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#download">
+            <svg class="icon"><use href="#i-download"></use></svg>下载 v1.0
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/caihongmao-win11/dy-xuhuohua" target="_blank" rel="noopener">
+            <svg class="icon"><use href="#i-github"></use></svg>查看源码
+          </a>
+          <a class="hero-link" href="#quickstart">阅读使用教程<svg class="icon"><use href="#i-arrow"></use></svg></a>
+        </div>
+        <div class="hero-meta" aria-label="项目特性">
+          <span>Android 8.0+</span><i></i><span>约 120 KB</span><i></i><span>Cookie 仅存本机</span><i></i><span>非官方开源项目</span>
+        </div>
+      </div>
+
+      <div class="hero-stage" aria-label="续火花助手应用界面示意">
+        <div class="stage-glow" aria-hidden="true"></div>
+        <div class="stage-ring" aria-hidden="true"></div>
+
+        <div class="float-card float-a" aria-hidden="true">
+          <span class="float-icon green"><svg class="icon"><use href="#i-shield"></use></svg></span>
+          <span class="txt"><strong>群聊安全闸</strong><span>已跳过 2 个群聊会话</span></span>
+        </div>
+        <div class="float-card float-c" aria-hidden="true">
+          <span class="float-icon blue"><svg class="icon"><use href="#i-lock"></use></svg></span>
+          <span class="txt"><strong>Cookie 仅存本机</strong><span>不上传 · 不收集</span></span>
+        </div>
+
+        <div class="phone">
+          <div class="phone-screen">
+            <div class="mock-status">
+              <span>9:41</span>
+              <span class="right">
+                <span class="mock-signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                <span>5G</span>
+                <span class="mock-battery" aria-hidden="true"><i></i></span>
+              </span>
+            </div>
+            <div class="mock-appbar">
+              <span class="mock-logo" aria-hidden="true"><svg class="flame-icon"><use href="#i-flame"></use></svg></span>
+              <span class="who"><strong>续火花助手</strong><small>v1.0 · 本地自动化</small></span>
+              <span class="more" aria-hidden="true">···</span>
+            </div>
+            <div class="mock-blue">
+              <div class="mock-blue-top"><span>今日任务</span><span class="mock-pill"><i></i>已登录</span></div>
+              <div class="mock-big"><strong>27</strong><span>位一对一火花好友<br>已识别</span></div>
+              <div class="mock-split">
+                <div><span>发送时间</span><strong>22:30</strong></div>
+                <div><span>随机延迟</span><strong>0–180<small>min</small></strong></div>
+              </div>
+            </div>
+            <div class="mock-grid2">
+              <div class="mock-mini">
+                <span class="mock-mini-icon"><svg class="icon"><use href="#i-clock"></use></svg></span>
+                <span class="mock-mini-txt"><strong>自动发送</strong><small style="font-size:8px;color:#7b8496">每日定时</small></span>
+                <span class="mock-switch" aria-hidden="true"></span>
+              </div>
+              <div class="mock-mini">
+                <span class="mock-mini-icon orange"><svg class="icon"><use href="#i-shield"></use></svg></span>
+                <span class="mock-mini-txt"><strong>跳过群聊</strong><small style="font-size:8px;color:#7b8496">安全过滤</small></span>
+                <span class="mock-switch" aria-hidden="true"></span>
+              </div>
+            </div>
+            <div class="mock-panel">
+              <div class="mock-panel-head"><span>最近一次任务</span><span class="mock-ok">已完成</span></div>
+              <div class="mock-log"><i></i><span>扫描会话列表</span><em>27 位好友</em></div>
+              <div class="mock-log"><i class="amber"></i><span>过滤群聊会话</span><em>已跳过 02</em></div>
+              <div class="mock-log"><i class="green"></i><span>发送今日问候</span><em>27 / 27</em></div>
+              <div class="mock-progress"><span></span></div>
+            </div>
+            <div class="mock-save">保存设置</div>
+          </div>
+        </div>
+
+        <div class="float-card float-b" aria-hidden="true">
+          <span class="float-icon amber"><svg class="flame-icon"><use href="#i-flame"></use></svg></span>
+          <span class="txt"><strong>每日任务完成</strong><span>27 / 27 已发送</span></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= STATS ================= -->
+  <section class="stats-strip" aria-label="项目数据">
+    <div class="container stats-grid">
+      <div class="stat reveal"><strong>~120<small>KB</small></strong><span>轻量 APK · 无第三方 SDK</span></div>
+      <div class="stat reveal"><strong>27<small>位</small></strong><span>实测完整识别的一对一火花好友</span></div>
+      <div class="stat reveal"><strong>180<small>页</small></strong><span>最大滚动页数 · 支持懒加载</span></div>
+      <div class="stat reveal"><strong>0–180<small>min</small></strong><span>每日随机延迟 · 精确闹钟</span></div>
+    </div>
+  </section>
+
+  <!-- ================= FEATURES ================= -->
+  <section class="section" id="features">
+    <div class="container">
+      <div class="section-head reveal">
+        <div class="kicker">CORE FEATURES</div>
+        <h2>把复杂留给自己，<br>把简单留给每天。</h2>
+        <p>没有黑盒脚本，也没有花哨的权限索取。所有能力都围绕一个目标：让你的每日续火花，稳定、安静、可控。</p>
+      </div>
+
+      <div class="features-grid">
+        <article class="feature-card reveal">
+          <div class="f-index">01 / ACCESS</div>
+          <div class="f-icon"><svg class="icon"><use href="#i-eye-off"></use></svg></div>
+          <h3>无需无障碍服务</h3>
+          <p>不申请无障碍、不读取屏幕节点，不依赖 Auto.js 或自动点击器。只使用 Android 系统 WebView 与原生界面。</p>
+        </article>
+
+        <article class="feature-card reveal">
+          <div class="f-index">02 / LOGIN</div>
+          <div class="f-icon blue"><svg class="icon"><use href="#i-phone"></use></svg></div>
+          <h3>App 内验证码登录</h3>
+          <p>原生竖屏登录页输入手机号与 6 位验证码；登录 Cookie 仅保存在本机 WebView，不经过第三方服务器。</p>
+        </article>
+
+        <article class="feature-card reveal">
+          <div class="f-index">03 / PRIVACY</div>
+          <div class="f-icon"><svg class="icon"><use href="#i-shield"></use></svg></div>
+          <h3>轻量、私有、可审计</h3>
+          <p>APK 约 120 KB，无第三方 SDK；设置与 API Key 保存在私有 SharedPreferences，不收集、不上传用户数据。</p>
+        </article>
+
+        <article class="feature-card wide reveal">
+          <div class="f-body">
+            <div class="f-index">04 / SMART SCAN</div>
+            <div class="f-icon"><svg class="icon"><use href="#i-scan"></use></svg></div>
+            <h3>自动识别火花好友，<br>群聊自动跳过</h3>
+            <p>从聊天列表顶部逐页扫描火花标识，只保留带火花的一对一好友。标题后缀、DOM 属性、群聊头像结构多重过滤，发送前再经过一次群聊安全闸。</p>
+          </div>
+          <div class="scan-mock" aria-hidden="true">
+            <div class="scan-row">
+              <span class="avatar avatar-a">L</span>
+              <span class="scan-meta"><strong>林深见鹿</strong><span>一对一好友</span></span>
+              <span class="streak"><svg class="flame-icon"><use href="#i-flame"></use></svg>128 天</span>
+            </div>
+            <div class="scan-row">
+              <span class="avatar avatar-b">M</span>
+              <span class="scan-meta"><strong>空白昵称好友</strong><span>头像保留 · 不丢弃</span></span>
+              <span class="streak"><svg class="flame-icon"><use href="#i-flame"></use></svg>67 天</span>
+            </div>
+            <div class="scan-row skipped">
+              <span class="avatar avatar-c">群</span>
+              <span class="scan-meta"><strong>同学群 (12)</strong><span>群聊会话</span></span>
+              <span class="skip-tag">已跳过</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="feature-card medium reveal">
+          <div class="f-index">05 / SCHEDULE</div>
+          <div class="f-icon blue"><svg class="icon"><use href="#i-clock"></use></svg></div>
+          <h3>每日定时，锁屏也能完成</h3>
+          <p>精确闹钟到点触发，支持 0–180 分钟随机延迟；任务页可显示在锁屏之上并自动亮屏，无需解锁即可执行。</p>
+          <div class="flow-pills" aria-hidden="true">
+            <span class="pill"><svg class="icon"><use href="#i-clock"></use></svg>22:30 触发</span>
+            <span class="sep"></span>
+            <span class="pill"><svg class="icon"><use href="#i-zap"></use></svg>随机延迟</span>
+            <span class="sep"></span>
+            <span class="pill"><svg class="icon"><use href="#i-lock"></use></svg>锁屏执行</span>
+          </div>
+        </article>
+
+        <article class="feature-card reveal">
+          <div class="f-index">06 / FULL SCAN</div>
+          <div class="f-icon"><svg class="icon"><use href="#i-layers"></use></svg></div>
+          <h3>完整滚动与懒加载</h3>
+          <p>支持虚拟列表、滚轮事件与持续触发加载，最多 180 页；也可设置 0–100 位火花好友总数，找齐即停。</p>
+        </article>
+
+        <article class="feature-card reveal">
+          <div class="f-index">07 / AI COPY</div>
+          <div class="f-icon blue"><svg class="icon"><use href="#i-sparkles"></use></svg></div>
+          <h3>本地 / AI 双文案</h3>
+          <p>本地备用文案随机抽取；可选 OpenAI 兼容接口生成每日文案，失败或超时自动回退本地文案并记录日志。</p>
+        </article>
+
+        <article class="feature-card reveal">
+          <div class="f-index">08 / MIUIX UI</div>
+          <div class="f-icon"><svg class="flame-icon" style="width:22px;height:22px"><use href="#i-flame"></use></svg></div>
+          <h3>为竖屏手机而生</h3>
+          <p>HyperOS / MIUIX 风格视觉：浅灰底、大圆角卡片与 #3482FF 主题蓝，主界面、登录页与任务页统一原生体验。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= WORKFLOW ================= -->
+  <section class="section section-alt" id="workflow">
+    <div class="container workflow-grid">
+      <div class="workflow-copy">
+        <div class="section-head reveal">
+          <div class="kicker">WORKFLOW</div>
+          <h2>从闹钟响起到发送完成，每一步都看得见。</h2>
+          <p>所有流程都在你的设备本地完成。你会知道它什么时候开始、识别了谁、跳过了什么，以及最后发送了多少。</p>
+        </div>
+        <div class="ws-list reveal">
+          <div class="ws-item">
+            <span class="ws-num">01</span>
+            <div><h4>唤醒与登录检查</h4><p>AlarmManager 到点触发，WakeLock 亮屏，WebView 打开官方聊天页并复用本机 Cookie。</p></div>
+          </div>
+          <div class="ws-item">
+            <span class="ws-num">02</span>
+            <div><h4>扫描与过滤</h4><p>回到聊天列表顶部，逐页扫描火花标识；群聊不识别、不计数、不发送，空白昵称好友也不丢失。</p></div>
+          </div>
+          <div class="ws-item">
+            <span class="ws-num">03</span>
+            <div><h4>校验与发送</h4><p>按火花天数从高到低排序，校验聊天标题一致并再次确认不是群聊，再写入文案并回车发送。</p></div>
+          </div>
+          <div class="ws-item">
+            <span class="ws-num">04</span>
+            <div><h4>收尾与通知</h4><p>检查输入框是否清空，写入运行日志并发送系统通知；下一次，继续安静等待定时任务。</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="terminal reveal" aria-label="任务运行日志示意">
+        <div class="terminal-bar">
+          <span class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="terminal-title">TaskLog · dy-xuhuohua</span>
+          <span class="terminal-live"><i></i>LOCAL</span>
+        </div>
+        <div class="terminal-body" role="img" aria-label="本地任务运行日志示意：定时触发、已登录、扫描列表、识别 27 位火花好友、跳过 2 个群聊会话、发送 27 条消息并完成">
+          <div class="t-line"><span class="t-time">22:30:02</span><span class="t-blue">[alarm]</span><span>每日定时任务已触发 · 随机延迟 0 分钟</span></div>
+          <div class="t-line"><span class="t-time">22:30:03</span><span class="t-dim">[wake]</span><span>WakeLock 亮屏 · 任务页显示在锁屏之上</span></div>
+          <div class="t-line"><span class="t-time">22:30:06</span><span class="t-dim">[web]</span><span>打开 douyin.com/chat · Cookie 有效</span></div>
+          <div class="t-line"><span class="t-time">22:30:08</span><span class="t-warn">[copy]</span><span>已选择本地备用文案</span></div>
+          <div class="t-line"><span class="t-time">22:30:11</span><span class="t-ok">[scan]</span><span>扫描完成 · 识别 27 位一对一火花好友</span></div>
+          <div class="t-line"><span class="t-time">22:30:12</span><span class="t-warn">[filter]</span><span>跳过 2 个群聊会话 · 不计入好友总数</span></div>
+          <div class="t-line"><span class="t-time">22:30:14</span><span class="t-ok">[guard]</span><span>标题一致校验 + 群聊安全闸通过</span></div>
+          <div class="t-line"><span class="t-time">22:30:19</span><span class="t-ok">[done]</span><span>27 / 27 已发送 · 输入框已清空</span></div>
+          <div class="t-line"><span class="t-time">22:30:19</span><span class="t-ok">[notify]</span><span>任务完成，已发送系统通知</span></div>
+          <div class="t-line"><span class="t-time">22:30:20</span><span class="t-dim">&gt;</span><span class="t-cursor" aria-hidden="true"></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= QUICK START ================= -->
+  <section class="section" id="quickstart">
+    <div class="container">
+      <div class="section-head center reveal">
+        <div class="kicker">QUICK START</div>
+        <h2>三步点亮你的第一簇火花。</h2>
+        <p>完整的图文操作步骤、逐项设置说明、日志解读与故障排查，已整理在《续火花助手-使用说明》。</p>
+      </div>
+      <div class="steps-grid">
+        <article class="step-card reveal">
+          <div class="step-top">
+            <span class="step-no">STEP 01</span>
+            <span class="step-icon"><svg class="icon"><use href="#i-download"></use></svg></span>
+          </div>
+          <h3>安装并登录</h3>
+          <p>从 GitHub Releases 下载 APK 并安装到 Android 8.0+ 手机，首次打开允许通知权限；在 App 内输入手机号与短信验证码完成登录。</p>
+          <div class="step-tags"><span class="tag">Android 8.0+</span><span class="tag">验证码登录</span><span class="tag">约 120 KB</span></div>
+        </article>
+        <article class="step-card reveal">
+          <div class="step-top">
+            <span class="step-no">STEP 02</span>
+            <span class="step-icon"><svg class="icon"><use href="#i-shield"></use></svg></span>
+          </div>
+          <h3>配置并授权</h3>
+          <p>设置火花好友总数、本地文案或 AI 文案；按引导开启「后台弹出页面 / 显示在其他应用上层」、精确闹钟、电池优化无限制与通知权限。</p>
+          <div class="step-tags"><span class="tag">悬浮窗</span><span class="tag">精确闹钟</span><span class="tag">忽略电池优化</span></div>
+        </article>
+        <article class="step-card reveal">
+          <div class="step-top">
+            <span class="step-no">STEP 03</span>
+            <span class="step-icon"><svg class="icon"><use href="#i-check"></use></svg></span>
+          </div>
+          <h3>保存并立即测试</h3>
+          <p>先点击「立即测试」，确认日志显示识别好友并发送成功，再开启「启用每日自动发送」，设置发送时间与随机延迟并保存。</p>
+          <div class="step-tags"><span class="tag">立即测试</span><span class="tag">每日定时</span><span class="tag">查看日志</span></div>
+        </article>
+      </div>
+      <div class="quick-actions reveal">
+        <a class="btn btn-primary" href="https://github.com/caihongmao-win11/dy-xuhuohua/releases/latest" target="_blank" rel="noopener">
+          <svg class="icon"><use href="#i-download"></use></svg>下载 v1.0 APK
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/caihongmao-win11/dy-xuhuohua/blob/main/%E7%BB%AD%E7%81%AB%E8%8A%B1%E5%8A%A9%E6%89%8B-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">
+          查看完整使用说明<svg class="icon"><use href="#i-arrow"></use></svg>
+        </a>
+      </div>
+      <p class="quick-note reveal">首次使用建议先阅读 <a href="https://github.com/caihongmao-win11/dy-xuhuohua/blob/main/README.md" target="_blank" rel="noopener">README</a> 与 <a href="https://github.com/caihongmao-win11/dy-xuhuohua/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新日志</a>；小米 / 澎湃 OS 需按说明完成后台运行设置。</p>
+    </div>
+  </section>
+
+  <!-- ================= DOWNLOAD ================= -->
+  <section class="section download-section" id="download">
+    <div class="container">
+      <div class="download-card reveal">
+        <div class="download-grid">
+          <div class="download-copy">
+            <div class="kicker">LATEST RELEASE</div>
+            <h2><em>v1.0</em> · 第一次，点亮火花。</h2>
+            <p>首个公开版本，已包含完整的本地登录、自动识别、群聊过滤与每日定时能力。源码、使用说明与更新日志全部开放，欢迎审阅与反馈。</p>
+            <div class="release-bullets" aria-label="版本亮点">
+              <span><i></i>内嵌网页版登录</span>
+              <span><i></i>稳定扫描一对一好友</span>
+              <span><i></i>群聊多重过滤</span>
+              <span><i></i>空白昵称支持</span>
+              <span><i></i>MIUIX 竖屏界面</span>
+            </div>
+            <div class="download-actions">
+              <a class="btn btn-primary" href="https://github.com/caihongmao-win11/dy-xuhuohua/releases/latest" target="_blank" rel="noopener">
+                <svg class="icon"><use href="#i-download"></use></svg>前往 GitHub Releases 下载
+              </a>
+              <a class="btn btn-ghost" href="https://github.com/caihongmao-win11/dy-xuhuohua" target="_blank" rel="noopener">
+                <svg class="icon"><use href="#i-code"></use></svg>浏览源码
+              </a>
+            </div>
+            <div class="clone-box">
+              <code id="cloneCommand">git clone https://github.com/caihongmao-win11/dy-xuhuohua.git</code>
+              <button class="copy-btn" id="copyClone" type="button" aria-label="复制 git clone 命令">
+                <svg class="icon"><use href="#i-copy"></use></svg><span>复制</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="spec-panel" aria-label="版本规格">
+            <div class="spec-head">
+              <div class="spec-version"><span class="badge">v1.0</span><strong>续火花助手</strong></div>
+              <span class="spec-latest"><i></i>Latest</span>
+            </div>
+            <div class="spec-row"><span>应用包名</span><strong>com.rainbowcat.dyxuhuohua</strong></div>
+            <div class="spec-row"><span>最低系统</span><strong>Android 8.0 · API 26</strong></div>
+            <div class="spec-row"><span>目标 SDK</span><strong>Android 14 · API 34</strong></div>
+            <div class="spec-row"><span>APK 大小</span><strong>约 120 KB</strong></div>
+            <div class="spec-row"><span>签名方案</span><strong>v2 / v3</strong></div>
+            <div class="spec-row"><span>开源许可</span><strong>MIT License</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FAQ ================= -->
+  <section class="section section-alt" id="faq">
+    <div class="container">
+      <div class="section-head center reveal">
+        <div class="kicker">FAQ</div>
+        <h2>开始之前，你可能想知道。</h2>
+        <p>关于权限、隐私、识别逻辑与账号风险，先说清楚，再开始。</p>
+      </div>
+
+      <div class="faq-list reveal">
+        <div class="faq-item open">
+          <button class="faq-q" type="button" aria-expanded="true" aria-controls="faq-a1" id="faq-q1">
+            <span class="q-text"><span class="q-index">01</span>需要 Root、无障碍或 Auto.js 吗？</span>
+            <span class="faq-icon" aria-hidden="true"><svg class="icon"><use href="#i-chevron"></use></svg></span>
+          </button>
+          <div class="faq-a" id="faq-a1" role="region" aria-labelledby="faq-q1">
+            <div class="faq-a-inner"><p>不需要。App 只使用 Android 系统自带的 WebView 与原生界面，不申请无障碍服务、不读取屏幕节点，也不依赖第三方自动化脚本引擎。</p></div>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a2" id="faq-q2">
+            <span class="q-text"><span class="q-index">02</span>会不会误发消息给群聊？</span>
+            <span class="faq-icon" aria-hidden="true"><svg class="icon"><use href="#i-chevron"></use></svg></span>
+          </button>
+          <div class="faq-a" id="faq-a2" role="region" aria-labelledby="faq-q2">
+            <div class="faq-a-inner"><p>App 会通过标题后缀、群聊 DOM 属性和群聊头像结构多重过滤，群聊不识别、不计数、不发送；打开会话后还会校验聊天标题一致，并通过发送前的群聊安全闸。平台页面结构若发生变化可能影响识别，因此首次使用请先点击「立即测试」并检查日志。</p></div>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a3" id="faq-q3">
+            <span class="q-text"><span class="q-index">03</span>我的账号、Cookie 和 API Key 会被上传吗？</span>
+            <span class="faq-icon" aria-hidden="true"><svg class="icon"><use href="#i-chevron"></use></svg></span>
+          </button>
+          <div class="faq-a" id="faq-a3" role="region" aria-labelledby="faq-q3">
+            <div class="faq-a-inner"><p>不会。登录 Cookie 仅保存在本机 WebView；设置与 API Key 保存在 App 私有 SharedPreferences（<code>allowBackup=false</code>），不写入日志。联网仅访问抖音网页版以及你主动配置的文案 API 地址。</p></div>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a4" id="faq-q4">
+            <span class="q-text"><span class="q-index">04</span>定时任务需要一直亮屏或解锁吗？</span>
+            <span class="faq-icon" aria-hidden="true"><svg class="icon"><use href="#i-chevron"></use></svg></span>
+          </button>
+          <div class="faq-a" id="faq-a4" role="region" aria-labelledby="faq-q4">
+            <div class="faq-a-inner"><p>不需要手动解锁。任务由 AlarmManager 到点触发，任务页可显示在锁屏之上并自动亮屏执行；但需要按使用说明开启悬浮窗 / 后台弹出页面、精确闹钟与忽略电池优化等系统权限，否则部分机型可能无法按时执行。</p></div>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a5" id="faq-q5">
+            <span class="q-text"><span class="q-index">05</span>为什么建议先点「立即测试」？</span>
+            <span class="faq-icon" aria-hidden="true"><svg class="icon"><use href="#i-chevron"></use></svg></span>
+          </button>
+          <div class="faq-a" id="faq-a5" role="region" aria-labelledby="faq-q5">
+            <div class="faq-a-inner"><p>立即测试可以马上确认登录状态有效、能识别到你的火花好友、群聊被正确跳过并完成发送。确认日志正常后，再依赖每日定时任务会更稳妥。</p></div>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a6" id="faq-q6">
+            <span class="q-text"><span class="q-index">06</span>使用这个工具会有账号风险吗？</span>
+            <span class="faq-icon" aria-hidden="true"><svg class="icon"><use href="#i-chevron"></use></svg></span>
+          </button>
+          <div class="faq-a" id="faq-a6" role="region" aria-labelledby="faq-q6">
+            <div class="faq-a-inner"><p>有可能。自动化操作第三方网页可能触发平台风控、验证码、消息发送失败、功能限制或账号封禁。本项目不提供绕过风控、防封保证或批量营销能力；火花是否延续也取决于双方每天互发消息，本工具只负责你这一侧的发送。请自行评估风险并遵守平台规则。</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= DISCLAIMER ================= -->
+  <section class="section" id="disclaimer">
+    <div class="container">
+      <div class="disclaimer-card reveal">
+        <div class="disclaimer-copy">
+          <div class="kicker">BEFORE YOU USE</div>
+          <h2>先把边界说清楚，<br>再开始点火。</h2>
+          <p>dy-xuhuohua 是一个个人学习、研究与技术交流用途的开源项目，与抖音、字节跳动及其关联公司没有任何隶属、合作、授权、赞助或背书关系。</p>
+        </div>
+        <div class="disclaimer-grid">
+          <div class="disclaimer-item">
+            <span class="d-num">01</span>
+            <div><h4>非官方项目</h4><p>与抖音、字节跳动及其关联公司无任何隶属、合作、授权、赞助或背书关系；“抖音”等名称、商标、界面及内容的权利归其权利人所有。</p></div>
+          </div>
+          <div class="disclaimer-item">
+            <span class="d-num">02</span>
+            <div><h4>合规使用</h4><p>请遵守所在国家 / 地区法律法规及平台用户协议、社区规则；不得用于商业营销、批量引流、骚扰好友、垃圾信息、诈骗或绕过平台安全 / 风控机制。</p></div>
+          </div>
+          <div class="disclaimer-item">
+            <span class="d-num">03</span>
+            <div><h4>风险自担</h4><p>自动化操作可能触发平台风控、验证码、功能限制、账号封禁或数据 / 会话丢失等后果，相关风险与损失由使用者自行承担。</p></div>
+          </div>
+          <div class="disclaimer-item">
+            <span class="d-num">04</span>
+            <div><h4>按“现状”提供</h4><p>项目不附带任何明示或默示担保，不保证持续兼容或可用；在法律允许的最大范围内，作者、贡献者及发布者不对使用或无法使用本项目产生的损失承担责任。</p></div>
+          </div>
+        </div>
+        <div class="disclaimer-foot">
+          <span>本页为项目概览，不构成法律意见，也不能保证完全免除责任。完整条款请阅读仓库中的《免责声明与使用协议》。</span>
+          <a href="https://github.com/caihongmao-win11/dy-xuhuohua/blob/main/README.md" target="_blank" rel="noopener">阅读完整免责声明<svg class="icon"><use href="#i-external"></use></svg></a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="#top" aria-label="回到首页">
+          <span class="brand-mark" aria-hidden="true"><svg class="flame-icon"><use href="#i-flame"></use></svg></span>
+          <span class="brand-text"><strong>dy-xuhuohua</strong><span>续火花助手</span></span>
+        </a>
+        <p>免无障碍 · 本地登录 · 自动识别 · 跳过群聊 · 每日定时。<br>一个为 Android 打造的本地自动化开源项目。</p>
+      </div>
+      <div class="footer-col">
+        <h5>项目</h5>
+        <a href="https://github.com/caihongmao-win11/dy-xuhuohua" target="_blank" rel="noopener">GitHub 仓库</a>
+        <a href="https://github.com/caihongmao-win11/dy-xuhuohua/releases/latest" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/caihongmao-win11/dy-xuhuohua/issues" target="_blank" rel="noopener">问题反馈</a>
+      </div>
+      <div class="footer-col">
+        <h5>文档</h5>
+        <a href="https://github.com/caihongmao-win11/dy-xuhuohua/blob/main/README.md" target="_blank" rel="noopener">README</a>
+        <a href="https://github.com/caihongmao-win11/dy-xuhuohua/blob/main/%E7%BB%AD%E7%81%AB%E8%8A%B1%E5%8A%A9%E6%89%8B-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">使用说明</a>
+        <a href="https://github.com/caihongmao-win11/dy-xuhuohua/blob/main/CHANGELOG.md" target="_blank" rel="noopener">更新日志</a>
+        <a href="https://github.com/caihongmao-win11/dy-xuhuohua/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 dy-xuhuohua · caihongmao-win11<span class="dot">·</span>非官方开源项目</span>
+      <span>火花需要双方每天互发消息才有效，本工具只负责“你这一侧”。</span>
+    </div>
+  </div>
+</footer>
+
+<button class="to-top" id="toTop" type="button" aria-label="返回顶部">
+  <svg class="icon" style="font-size:18px"><use href="#i-arrow"></use></svg>
+</button>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var header = document.getElementById('siteHeader');
+  var toTop = document.getElementById('toTop');
+  var nav = document.getElementById('siteNav');
+  var menuToggle = document.getElementById('menuToggle');
+
+  function onScroll() {
+    var y = window.scrollY || window.pageYOffset || 0;
+    header.classList.toggle('scrolled', y > 12);
+    toTop.classList.toggle('show', y > 620);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  function closeNav() {
+    if (!nav.classList.contains('open')) return;
+    nav.classList.remove('open');
+    menuToggle.setAttribute('aria-expanded', 'false');
+    menuToggle.setAttribute('aria-label', '打开导航菜单');
+    menuToggle.innerHTML = '<svg class="icon"><use href="#i-menu"></use></svg>';
+  }
+
+  menuToggle.addEventListener('click', function () {
+    var open = nav.classList.toggle('open');
+    menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    menuToggle.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');
+    menuToggle.innerHTML = open
+      ? '<svg class="icon"><use href="#i-x"></use></svg>'
+      : '<svg class="icon"><use href="#i-menu"></use></svg>';
+  });
+
+  nav.querySelectorAll('a').forEach(function (link) {
+    link.addEventListener('click', closeNav);
+  });
+
+  document.addEventListener('click', function (event) {
+    if (!nav.classList.contains('open')) return;
+    if (nav.contains(event.target) || menuToggle.contains(event.target)) return;
+    closeNav();
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') closeNav();
+  });
+
+  // Active navigation highlight
+  var navLinks = Array.prototype.slice.call(nav.querySelectorAll('a[href^="#"]'));
+  var sections = Array.prototype.slice.call(document.querySelectorAll('main section[id]'));
+  if ('IntersectionObserver' in window && sections.length) {
+    var navObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        var id = '#' + entry.target.id;
+        navLinks.forEach(function (link) {
+          link.classList.toggle('active', link.getAttribute('href') === id);
+        });
+      });
+    }, { rootMargin: '-32% 0px -56% 0px', threshold: 0 });
+    sections.forEach(function (section) { navObserver.observe(section); });
+  }
+
+  // Reveal on scroll
+  var revealEls = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
+  if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var revealObserver = new IntersectionObserver(function (entries, observer) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -36px 0px' });
+    revealEls.forEach(function (el) { revealObserver.observe(el); });
+  } else {
+    revealEls.forEach(function (el) { el.classList.add('visible'); });
+  }
+
+  // FAQ accordion
+  var faqItems = Array.prototype.slice.call(document.querySelectorAll('.faq-item'));
+  function setFaq(item, open) {
+    var btn = item.querySelector('.faq-q');
+    var panel = item.querySelector('.faq-a');
+    item.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    panel.style.maxHeight = open ? panel.scrollHeight + 'px' : '0px';
+  }
+  faqItems.forEach(function (item) {
+    item.querySelector('.faq-q').addEventListener('click', function () {
+      var isOpen = item.classList.contains('open');
+      faqItems.forEach(function (other) {
+        if (other !== item) setFaq(other, false);
+      });
+      setFaq(item, !isOpen);
+    });
+  });
+  var initiallyOpen = document.querySelector('.faq-item.open');
+  if (initiallyOpen) {
+    var initialPanel = initiallyOpen.querySelector('.faq-a');
+    initialPanel.style.maxHeight = initialPanel.scrollHeight + 'px';
+  }
+  window.addEventListener('resize', function () {
+    document.querySelectorAll('.faq-item.open .faq-a').forEach(function (panel) {
+      panel.style.maxHeight = panel.scrollHeight + 'px';
+    });
+  });
+
+  // Copy clone command
+  var toast = document.getElementById('toast');
+  var toastTimer = null;
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add('show');
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () { toast.classList.remove('show'); }, 2200);
+  }
+  var copyBtn = document.getElementById('copyClone');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', function () {
+      var command = document.getElementById('cloneCommand').textContent.trim();
+      function fallbackCopy() {
+        var ta = document.createElement('textarea');
+        ta.value = command;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-1000px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+        document.body.removeChild(ta);
+        showToast(ok ? '已复制克隆命令' : '复制失败，请手动选择命令');
+      }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(command).then(function () {
+          showToast('已复制克隆命令');
+        }).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+    });
+  }
+
+  // Back to top
+  toTop.addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+})();
+</script>
+</body>
+</html>
