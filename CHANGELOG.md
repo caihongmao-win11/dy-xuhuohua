@@ -1,0 +1,100 @@
+# 更新日志
+
+## v1.0 — 2026-12-19
+
+### 修复 27 位只识别 15 位 + 群聊漏过滤 + 空白昵称好友 + 找回原图图标
+
+- 修复只识别到前 15 位火花好友：抖音网页版会话列表是分批懒加载的，旧逻辑到底后只短等两轮就结束；现在扫描前先等会话列表初步稳定，翻到当前已加载列表底部后会持续等待并轻微上下滚动触发懒加载（设置目标人数时最多等 15 秒、未设置时最多等 9 秒），最多翻 180 页，直到长时间无新增才结束
+- 修复群聊漏过滤：按真实页面的群聊头像结构识别——群聊头像直接是 `img.commonConversationIconnoDrag` 且没有 `.commonIMAvataravatarContainer` / `.semi-avatar` 包裹；「迷你直播群（126天）」「SkyFrame（169天）」等群火花会自动跳过，不识别、不计数、不发送
+- 支持空白昵称好友：昵称全为零宽字符 / 空格的会话不再被丢弃，用原始标题和头像地址去重、查找，日志显示为「空白昵称好友」；打开后校验选中项 / 右侧空白标题，仍执行群聊安全闸
+- 实测真机账号完整会话列表：共识别 27 位一对一火花好友（含空白昵称好友），自动跳过 2 个群聊火花
+- 图标改为**直接使用用户提供的火焰原图**（白底橙黄火焰）并生成 mdpi / hdpi / xhdpi / xxhdpi / xxxhdpi 多密度 `ic_launcher.png`，不再使用生成的蓝底图标
+
+### 项目改名 dy-xuhuohua + 全新火焰图标
+
+- 项目名称由 `SparkKeeper` 改为 `dy-xuhuohua`：`settings.gradle` 的 `rootProject.name`、README、GitHub Actions 产物名和仓库目录结构同步更新
+- Android 包名由 `com.rainbowcat.sparkkeeper` 改为 `com.rainbowcat.dyxuhuohua`：`namespace`、`applicationId`、`AndroidManifest.xml`、全部 Java 源码 `package` 声明、Java 包目录及 `ACTION_RUN_TASK` 广播 Action 同步迁移
+- 根据用户提供的火焰图片生成全新应用图标：HyperOS 蓝渐变圆角背景 + 橙黄立体火焰，替换旧的蓝底闪电图标；新增 mdpi / hdpi / xhdpi / xxhdpi / xxxhdpi 多密度 `ic_launcher.png`
+- APK 输出名改为 `dy-xuhuohua-v1.0.apk`；因包名变更，新版与旧版是两个独立应用，首次使用需重新用手机号验证码登录
+
+### 只识别一对一好友，自动跳过群聊火花
+
+- `spark_web.js` 新增群聊识别与多重过滤：
+  - 群聊标题末尾带成员数后缀（如「班级群 (12)」「家人群（8）」；限制 2–1000 人，避免把「昵称 (2024)」误判成群聊）
+  - 会话项内部带群聊属性或群聊标记（`aria-label` / `title` / `data-*` 含群聊或 group、`GroupTag`、`isGroup`、`GroupIcon`、`GroupMember` 等；排除所有会话都有的 `headImageGroup` 头像外层）
+  - 扫描候选会话、无火花标识时的最近会话兜底、按名称查找会话（`findConversationByName`）全部跳过群聊；群聊火花不进入待发送列表，也不占用「火花好友总数」名额
+  - 新增发送前群聊安全闸 `isGroupConversationOpen()`：打开会话后、写入文案前再次检查选中会话项、右侧标题栏（成员数后缀 / 群聊文字）和右侧群聊专属界面（`ConversationInfoGroup`、`GroupParticipants`、`MessageItemGroupNotice/Invite/Announcement`、`ContentBottomHasReadisGroup` 等）；确认是群聊则跳过并记录日志，绝不写入或发送
+  - 运行日志新增「已跳过群聊「…」，不识别群火花」、翻页/扫描完成里的已忽略群聊数量、结果汇总里的「已跳过群聊 N 个」；未识别到好友时提示「未自动识别到一对一好友的火花会话（已忽略群聊 N 个）」
+- `MainActivity` / `WebTaskActivity` 界面说明同步改为「仅识别一对一好友 / 群聊自动跳过」，好友总数说明注明群聊不计数
+- README、使用说明补充群聊过滤与安全闸说明
+
+### 火花好友总数停止阈值（防止一直向下识别）
+
+- `MainActivity` 的「自动识别与文案」卡片新增 **「火花好友总数」** 输入框（0–100 位，默认 0）：
+  - 填 1–100：脚本在向下翻页扫描时，累计识别到这么多位带火花好友就立即停止继续向下翻页，直接进入发送流程
+  - 填 0：保持原有行为，一直扫到列表底部连续两轮无新增才结束（最多处理 100 位）
+  - 保存校验 0–100，超出范围会提示；设置持久化在 `spark_prefs` 的 `friend_count`
+- `AlarmScheduler` 新增 `KEY_FRIEND_COUNT = "friend_count"`
+- `WebTaskActivity` 读取好友总数并写入注入配置 `expectedFriends`，同时记录任务日志「目标火花好友 N 位，找齐后停止翻页 / 未设置好友总数，扫到列表底部」
+- `spark_web.js`：
+  - 解析 `expectedFriends`，扫描前日志提示是否已设置目标数量
+  - 每页合并候选后检查 `Object.keys(map).length >= expectedFriends`，达到即 `reachedTarget = true` 并退出翻页循环（当前页如果同时翻出多位，会把已发现的一并保留，避免漏发）
+  - 扫描结束日志区分三种情况：达到设定数量停止 / 翻到底但少于设定数量 / 未设置而正常扫到底
+
+### 竖屏手机样式 + 自动向下翻页识别全部火花会话
+
+- 登录页与任务页改为竖屏手机样式：
+  - `AndroidManifest.xml` 中 `DouyinWebActivity` / `WebTaskActivity` 改为 `android:screenOrientation="portrait"`，登录页加 `adjustResize` 防止软键盘遮挡输入框
+  - `DouyinWebActivity` 由横屏左右双栏改为竖屏上下两张卡片：上方说明与实时状态卡片（标签、标题、状态指示、详情），下方表单卡片（手机号、获取验证码、验证码、登录、隐私说明均纵向排列）
+  - `WebTaskActivity` 改为竖屏手机布局：顶部状态栏 + 上方桌面聊天页缩略实时预览卡片 + 下方实时运行日志卡片（滚动显示最近 40 条日志并自动滚到底部）
+  - 任务页 WebView 在竖屏 Activity 中仍按 1067×480dp 的桌面视口布局，再等比缩小渲染到预览卡片，保持抖音桌面聊天页 DOM、列表滚动容器和会话选择器与横屏时一致
+- 自动向下翻页识别（修复只续上 8 个）：
+  - 根因：`WebTaskActivity` 给脚本传入 `maxFriends=8`，并且脚本只扫描 7 次 0.85 屏、只用 `scrollTop` 一种滚动方式，容易漏掉列表下方或懒加载出来的火花会话
+  - `spark_web.js` 将上限提升到 100 位；`getListContainer()` 更稳健地从首/尾会话项向上及全页查找可滚动容器
+  - 扫描前回到列表顶部，最多向下翻 120 页：同时使用设置 `scrollTop` + 派发 `scroll` 事件、派发 `WheelEvent`、把当前最后一项 `scrollIntoView({block:"end"})`，到底部后等待懒加载并连续两轮无新增才结束；日志逐页显示「向下翻页第 N 页：累计发现带火花会话 X 个」
+  - `findConversationAnywhere()` 同步支持全量向下翻页查找，不再只翻 8 页；任务超时放宽到 15 分钟，脚本全局超时 14 分钟
+
+### 手机号验证码登录（不再扫码）
+
+- 删除二维码轮询脚本 `assets/qr_poll.js`；登录方式由扫码改为原生界面输入手机号与短信验证码
+- `DouyinWebActivity` 重写为 MIUIX 竖屏双卡片页面（上方说明与实时状态，下方手机号/验证码表单）：
+  - 左侧：说明与实时状态（加载中 / 请输入手机号 / 正在发送验证码 / 验证码已发送 / 正在登录 / 登录成功 / 失败提示）
+  - 右侧：手机号输入框 + 「获取验证码」按钮（60 秒倒计时后变为「重新获取」）+ 验证码输入框 + 「登录」按钮
+  - 手机号限定 11 位数字、验证码限定 6 位数字；修改手机号后自动重置已发送状态；发送验证码与登录分别有超时保护
+  - 登录页仍由屏幕背后的全屏 WebView 真实加载抖音官方 `https://www.douyin.com/chat`（只拦截拖慢加载的 applog 统计脚本），保留官方 `challenge` / `ticket_guard` / `get_sec_ts` / `x-tt-session-dtrait` 风控链路
+- 新增 `assets/sms_login.js`（`window.__SK__` 控制器）：
+  - `state()` 返回官方弹窗是否出现、验证码登录表单是否就绪、按钮文案、错误文案、安全验证提示等
+  - `openSmsTab()` 点击官方登录弹窗的「验证码登录」标签
+  - `clickSend(phone)` 用原生 setter 写入官方手机号输入框并点击「获取验证码」，由官方页面自行执行 challenge 与 `/passport/web/send_code/`
+  - `submit(phone, code)` 写入官方验证码输入框并点击「登录」，由官方页面自行请求 `/passport/web/sms_login/` 并写入 Cookie
+  - 首页兜底自动点击右上角「登录」按钮
+- 登录可靠性与兜底：
+  - `/chat` 页面加载完成但 8 秒内没有弹出登录框时，自动切到官方首页并点击右上角「登录」
+  - 主页面超时或加载失败时显示「登录页加载失败」与「重试加载」，不再无限转圈
+  - 发送验证码成功以按钮文案变为「xxs后重新发送」为准；失败 / 安全验证 / 网络异常给出明确提示
+  - 登录失败识别官方页面错误文案；登录成功通过本机 Cookie（`sessionid` / `sessionid_ss` / `sid_tt`）判断并自动返回
+  - 已登录时主界面可点「重新登录」清除本机登录状态并重新加载官方登录页
+- `MainActivity` / `WebTaskActivity` 文案同步改为「手机号登录抖音」「手机号验证码登录」，移除所有扫码相关提示
+- 真机修复（登录页一直转圈 / 骨架屏后超时）：
+  - 根因：Android WebView 即使设置了桌面 UA，`navigator.userAgentData.mobile` 仍为 `true`，同时 meta viewport 会把页面放大成移动视口，抖音网页版前端因此判定为移动设备，只渲染「抖音聊天」骨架屏，不创建登录弹窗
+  - `WebViewSetup` 拦截 `www.douyin.com` 主文档 HTML，用桌面请求头重新拉取并保留 `Set-Cookie` 到本机 CookieManager，在 `<head>` 顶部注入脚本把 `navigator.userAgentData.mobile` 伪装为 `false`、`platform` 伪装为 `Windows`；同时去掉响应 CSP 与页面 CSP meta 以允许内联脚本先于业务脚本执行
+  - `WebViewSetup` 关闭 `setUseWideViewPort` / `setLoadWithOverviewMode` / 缩放，按桌面视口（约 1000×480 CSS 像素）布局
+  - 登录页与任务页都接入该主文档拦截；超时提示附带当前 URL、readyState 和页面文字诊断
+- 二次身份验证修复（真机输入验证码点「登录」后转圈 22 秒报登录超时）：
+  - 根因：抖音对短信登录返回「身份验证」弹窗（`为保障账号安全，请先完成身份验证，以确保为本人操作`，可选「手机刷脸验证」或「使用原设备扫码」），原错误关键词只匹配「安全验证」，识别不到该提示，于是一直等到 22 秒统一超时报「登录超时」
+  - `sms_login.js` 新增 `IDENTITY_RE` 与 `needVerify` / `verifyText` 状态，错误关键词补充 `账号安全`、`身份验证`、`刷脸验证`、`原设备扫码`
+  - `DouyinWebActivity` 新增 `ST_VERIFY` 状态：识别到身份验证后取消登录超时，自动把官方 WebView 切到前台并显示顶部说明条，直接展示抖音官方验证二维码；支持系统返回键 / 顶部「返回」回到原生界面，原生页按钮变为「显示验证页」可再次打开
+  - 用户用抖音 APP 扫码（同一台手机可先截图，再用「扫一扫 → 相册」选择截图）完成刷脸 / 原设备验证后，官方页面自动继续登录并写入 Cookie，`cookiePoll` 检测到 `sessionid` 后自动完成登录
+
+### 续火花自动识别（无需好友备注）
+
+- `MainActivity` 移除「好友备注」输入框与必填校验，改为说明「自动识别火花会话」
+- `WebTaskActivity` 不再读取好友名，直接注入自动识别脚本；任务超时放宽到 120 秒，支持依次处理多位火花好友
+- `assets/spark_web.js`：
+  - 扫描会话列表 `[data-e2e="conversation-item"]` 内的 `.commonStreaknormalText` 等火花天数标识，自动滚动列表收集更多会话
+  - 列表无火花标识时兜底逐个打开最近 6 个会话，读取右侧标题栏 `.commonStreaknormalText` 判断火花天数
+  - 识别结果按火花天数从高到低排序，默认最多依次发送 8 位；每两位之间间隔 1.8 秒
+  - 打开会话后校验右侧聊天标题与识别昵称一致，防止发错人
+  - 适配 Slate 输入框（`div[data-slate-editor="true"][contenteditable="true"]`），`execCommand('insertText')` 写入、Enter 发送，未清空时回退点击发送按钮并校验发送结果
+  - 运行日志列出识别到的火花会话（昵称 + 天数）以及失败原因
+- 版本号统一为 `versionCode 1` / `versionName 1.0`
