@@ -51,16 +51,17 @@ public class WebTaskActivity extends Activity {
     private static final String TAG = "DyXuhuohuaTask";
     public static volatile boolean sRunning = false;
 
-    private static final int COLOR_BG = 0xFFF5F6F8;
-    private static final int COLOR_CARD = 0xFFFFFFFF;
-    private static final int COLOR_TEXT = 0xFF111111;
-    private static final int COLOR_SUB = 0xFF7A808A;
-    private static final int COLOR_BLUE = 0xFF3482FF;
-    private static final int COLOR_BLUE_BG = 0xFFEAF2FF;
-    private static final int COLOR_GREEN = 0xFF16A34A;
-    private static final int COLOR_GREEN_BG = 0xFFE8F7EE;
-    private static final int COLOR_RED = 0xFFDC2626;
-    private static final int COLOR_RED_BG = 0xFFFDECEC;
+    private static int COLOR_BG = 0xFFF5F6F8;
+    private static int COLOR_CARD = 0xFFFFFFFF;
+    private static int COLOR_TEXT = 0xFF111111;
+    private static int COLOR_SUB = 0xFF7A808A;
+    private static int COLOR_BLUE = 0xFF3482FF;
+    private static int COLOR_BLUE_BG = 0xFFEAF2FF;
+    private static int COLOR_GREEN = 0xFF16A34A;
+    private static int COLOR_GREEN_BG = 0xFFE8F7EE;
+    private static int COLOR_RED = 0xFFDC2626;
+    private static int COLOR_RED_BG = 0xFFFDECEC;
+    private static int COLOR_CONTROL_BG = 0xFFF2F3F5;
 
     private static final long TASK_TIMEOUT_MS = 900000L;
     private static final long PAGE_SETTLE_MS = 5500L;
@@ -114,7 +115,9 @@ public class WebTaskActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        UiTheme.applyActivityTheme(this);
         super.onCreate(savedInstanceState);
+        bindThemeColors();
         sRunning = true;
         startElapsed = SystemClock.uptimeMillis();
         TaskLog.attach(getApplicationContext());
@@ -159,6 +162,21 @@ public class WebTaskActivity extends Activity {
         }, 120L);
     }
 
+    private void bindThemeColors() {
+        UiTheme.Palette p = UiTheme.palette(this);
+        COLOR_BG = p.bg;
+        COLOR_CARD = p.card;
+        COLOR_TEXT = p.text;
+        COLOR_SUB = p.sub;
+        COLOR_BLUE = p.primary;
+        COLOR_BLUE_BG = p.primaryTint;
+        COLOR_GREEN = p.green;
+        COLOR_GREEN_BG = p.statusGreenBg;
+        COLOR_RED = p.statusErrText;
+        COLOR_RED_BG = p.statusErrBg;
+        COLOR_CONTROL_BG = p.input;
+    }
+
     private void applyLockScreenFlags() {
         try {
             Window w = getWindow();
@@ -170,9 +188,7 @@ public class WebTaskActivity extends Activity {
                         | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
             }
             w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-            int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            if (Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            w.getDecorView().setSystemUiVisibility(flags);
+            UiTheme.applySystemBarIcons(this, UiTheme.isDark(this));
             w.setStatusBarColor(COLOR_BG);
             w.setNavigationBarColor(COLOR_CARD);
         } catch (Throwable ignored) {}
@@ -202,7 +218,7 @@ public class WebTaskActivity extends Activity {
 
         TextView closeBtn = makeText("×", 22, COLOR_TEXT, false);
         closeBtn.setGravity(Gravity.CENTER);
-        closeBtn.setBackground(rounded(0xFFF2F3F5, 20));
+        closeBtn.setBackground(rounded(COLOR_CONTROL_BG, 20));
         closeBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { finishTask(false, "任务已手动取消"); }
         });
@@ -326,7 +342,7 @@ public class WebTaskActivity extends Activity {
         loadingOverlay = new LinearLayout(this);
         loadingOverlay.setOrientation(LinearLayout.VERTICAL);
         loadingOverlay.setGravity(Gravity.CENTER);
-        loadingOverlay.setBackgroundColor(0xF7FFFFFF);
+        loadingOverlay.setBackgroundColor(UiTheme.isDark(this) ? 0xE61A1F28 : 0xF7FFFFFF);
         loadingSpinner = new ProgressBar(this);
         loadingOverlay.addView(loadingSpinner, new LinearLayout.LayoutParams(dp(34), dp(34)));
         loadingText = makeText("正在打开聊天页…", 13, COLOR_SUB, false);
@@ -591,6 +607,8 @@ public class WebTaskActivity extends Activity {
             sRunning = false;
             TaskLog.append(this, "任务页被关闭，任务中断");
             TaskNotifier.cancelProgress(this);
+            try { AlarmScheduler.scheduleNextAfterTask(this); } catch (Throwable ignored) {}
+            TaskNotifier.notifyResult(this, false, "续火花任务已中断", "任务页被关闭，本次任务未完成");
         }
         if (webView != null) {
             try {

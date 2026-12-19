@@ -49,19 +49,29 @@ import java.util.Locale;
  */
 public class MainActivity extends Activity {
 
-    private static final int C_BG = 0xFFF5F6F8;
-    private static final int C_CARD = 0xFFFFFFFF;
-    private static final int C_TEXT = 0xFF111111;
-    private static final int C_SUB = 0xFF7A808A;
-    private static final int C_HINT = 0xFFB1B5BD;
-    private static final int C_LINE = 0xFFF0F1F4;
-    private static final int C_INPUT = 0xFFF4F5F7;
-    private static final int C_PRIMARY = 0xFF3482FF;
-    private static final int C_PRIMARY_PRESS = 0xFF2B6FE0;
-    private static final int C_PRIMARY_TINT = 0xFFEAF2FF;
-    private static final int C_PRIMARY_TINT_PRESS = 0xFFDCE9FF;
-    private static final int C_GREEN = 0xFF1DB56C;
-    private static final int C_WARN = 0xFFD97706;
+    private static int C_BG = 0xFFF5F6F8;
+    private static int C_CARD = 0xFFFFFFFF;
+    private static int C_TEXT = 0xFF111111;
+    private static int C_SUB = 0xFF7A808A;
+    private static int C_HINT = 0xFFB1B5BD;
+    private static int C_LINE = 0xFFF0F1F4;
+    private static int C_INPUT = 0xFFF4F5F7;
+    private static int C_PRIMARY = 0xFF3482FF;
+    private static int C_PRIMARY_PRESS = 0xFF2B6FE0;
+    private static int C_PRIMARY_TINT = 0xFFEAF2FF;
+    private static int C_PRIMARY_TINT_PRESS = 0xFFDCE9FF;
+    private static int C_GREEN = 0xFF1DB56C;
+    private static int C_WARN = 0xFFD97706;
+    private static int C_SWITCH_OFF = 0xFFD8DBE0;
+    private static int C_NAV_PRESS = 0xFFF4F7FC;
+    private static int C_LOG_TEXT = 0xFF4B5563;
+    private static int C_HERO_START = 0xFFEDF5FF;
+    private static int C_HERO_END = 0xFFFFFFFF;
+    private static int C_HERO_BORDER = 0xFFDDE9FF;
+    private static int C_BANNER_START = 0xFFEAF3FF;
+    private static int C_BANNER_END = 0xFFF7FAFF;
+    private static int C_BANNER_BORDER = 0xFFD7E6FF;
+    private static boolean openSettingsOnCreate = false;
 
     private SharedPreferences sp;
 
@@ -84,6 +94,7 @@ public class MainActivity extends Activity {
     private TextView overlayStateTv;
     private TextView exactStateTv;
     private TextView batteryStateTv;
+    private TextView notificationStateTv;
     private TextView aiSummaryTv;
     private TextView aiArrowTv;
     private TextView keyToggleTv;
@@ -93,7 +104,13 @@ public class MainActivity extends Activity {
     private static final int TAB_HOME = 0;
     private static final int TAB_SETTINGS = 1;
     private int currentTab = TAB_HOME;
-    private LinearLayout homeContainer;
+    private FrameLayout homeContainer;
+    private ScrollView homeScroll;
+    private LinearLayout homeContent;
+    private Button homeSaveBtn;
+    private FrameLayout navHost;
+    private LinearLayout legacyNavContainer;
+    private LiquidGlassNavView glassNav;
     private SettingsPage settingsPage;
     private ScrollView settingsScroll;
     private LinearLayout navHomeItem;
@@ -123,7 +140,9 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        UiTheme.applyActivityTheme(this);
         super.onCreate(savedInstanceState);
+        bindThemeColors();
         applySystemBars();
         TaskLog.attach(getApplicationContext());
         sp = getSharedPreferences(AlarmScheduler.PREFS, MODE_PRIVATE);
@@ -133,6 +152,37 @@ public class MainActivity extends Activity {
         refreshStatus();
         refreshLog();
         if (settingsPage != null) settingsPage.autoCheckIfNeeded();
+        updateNavStyle();
+        if (openSettingsOnCreate) {
+            openSettingsOnCreate = false;
+            selectTab(TAB_SETTINGS);
+        }
+    }
+
+    private void bindThemeColors() {
+        UiTheme.Palette p = UiTheme.palette(this);
+        C_BG = p.bg;
+        C_CARD = p.card;
+        C_TEXT = p.text;
+        C_SUB = p.sub;
+        C_HINT = p.hint;
+        C_LINE = p.line;
+        C_INPUT = p.input;
+        C_PRIMARY = p.primary;
+        C_PRIMARY_PRESS = p.primaryPress;
+        C_PRIMARY_TINT = p.primaryTint;
+        C_PRIMARY_TINT_PRESS = p.primaryTintPress;
+        C_GREEN = p.green;
+        C_WARN = p.warn;
+        C_SWITCH_OFF = p.switchOff;
+        C_NAV_PRESS = p.navPress;
+        C_LOG_TEXT = p.logText;
+        C_HERO_START = p.heroStart;
+        C_HERO_END = p.heroEnd;
+        C_HERO_BORDER = p.heroBorder;
+        C_BANNER_START = p.bannerStart;
+        C_BANNER_END = p.bannerEnd;
+        C_BANNER_BORDER = p.bannerBorder;
     }
 
     @Override
@@ -167,11 +217,10 @@ public class MainActivity extends Activity {
     private void applySystemBars() {
         try {
             Window w = getWindow();
-            int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            if (Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            w.getDecorView().setSystemUiVisibility(flags);
+            boolean dark = UiTheme.isDark(this);
+            UiTheme.applySystemBarIcons(this, dark);
             w.setStatusBarColor(C_BG);
-            w.setNavigationBarColor(0xFFFFFFFF);
+            w.setNavigationBarColor(C_CARD);
         } catch (Throwable ignored) {}
     }
 
@@ -293,7 +342,7 @@ public class MainActivity extends Activity {
         sw.setShowText(false);
         int[][] states = new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}};
         sw.setThumbTintList(new ColorStateList(states, new int[]{0xFFFFFFFF, 0xFFFFFFFF}));
-        sw.setTrackTintList(new ColorStateList(states, new int[]{C_PRIMARY, 0xFFD8DBE0}));
+        sw.setTrackTintList(new ColorStateList(states, new int[]{C_PRIMARY, C_SWITCH_OFF}));
         sw.setPadding(0, 0, 0, 0);
     }
 
@@ -304,30 +353,30 @@ public class MainActivity extends Activity {
     }
 
     private void buildUi() {
-        LinearLayout outer = new LinearLayout(this);
-        outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setBackgroundColor(C_BG);
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(C_BG);
 
         FrameLayout stage = new FrameLayout(this);
-        stage.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        stage.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        homeContainer = new LinearLayout(this);
-        homeContainer.setOrientation(LinearLayout.VERTICAL);
+        homeContainer = new FrameLayout(this);
         homeContainer.setBackgroundColor(C_BG);
         stage.addView(homeContainer, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setClipToPadding(false);
-        scroll.setVerticalScrollBarEnabled(false);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        homeScroll = new ScrollView(this);
+        homeScroll.setFillViewport(true);
+        homeScroll.setClipToPadding(false);
+        homeScroll.setVerticalScrollBarEnabled(false);
+        homeScroll.setLayoutParams(new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(16), dp(18), dp(16), dp(16));
+        homeContent = new LinearLayout(this);
+        homeContent.setOrientation(LinearLayout.VERTICAL);
+        homeContent.setPadding(dp(16), dp(18), dp(16), dp(154));
+
+        LinearLayout content = homeContent;
 
         // 标题
         TextView title = makeText("续火花助手", 28f, C_TEXT, true);
@@ -344,9 +393,9 @@ public class MainActivity extends Activity {
         updateBanner.setOrientation(LinearLayout.HORIZONTAL);
         updateBanner.setGravity(Gravity.CENTER_VERTICAL);
         GradientDrawable ubBg = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR, new int[]{0xFFEAF3FF, 0xFFF7FAFF});
+                GradientDrawable.Orientation.TL_BR, new int[]{C_BANNER_START, C_BANNER_END});
         ubBg.setCornerRadius(dp(18));
-        ubBg.setStroke(dp(1), 0xFFD7E6FF);
+        ubBg.setStroke(dp(1), C_BANNER_BORDER);
         updateBanner.setBackground(ubBg);
         updateBanner.setPadding(dp(13), dp(11), dp(13), dp(11));
         updateBanner.setClickable(true);
@@ -379,9 +428,9 @@ public class MainActivity extends Activity {
 
         LinearLayout hero = makeCard();
         GradientDrawable heroBg = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR, new int[]{0xFFEDF5FF, 0xFFFFFFFF});
+                GradientDrawable.Orientation.TL_BR, new int[]{C_HERO_START, C_HERO_END});
         heroBg.setCornerRadius(dp(24));
-        heroBg.setStroke(dp(1), 0xFFDDE9FF);
+        heroBg.setStroke(dp(1), C_HERO_BORDER);
         hero.setBackground(heroBg);
         LinearLayout.LayoutParams heroLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -703,7 +752,13 @@ public class MainActivity extends Activity {
                 new Runnable() {
                     @Override public void run() { openBatterySettings(); }
                 });
-        TextView hyperNote = makeText("HyperOS 还需在应用信息中允许「自启动」「后台弹出界面」，并将省电策略设为无限制。",
+        addDivider(permCard);
+        notificationStateTv = addPermissionRow(permCard, "任务通知",
+                "显示任务开始、进度与完成 / 失败状态",
+                new Runnable() {
+                    @Override public void run() { openNotificationSettings(); }
+                });
+        TextView hyperNote = makeText("HyperOS / MIUI 还需在应用信息中允许「自启动」「后台弹出界面」，并将省电策略设为无限制；开启后即使不手动打开 App，到点也会自动续火花。",
                 11f, C_SUB, false);
         hyperNote.setLineSpacing(dp(2), 1f);
         LinearLayout.LayoutParams hnLp = new LinearLayout.LayoutParams(
@@ -730,7 +785,7 @@ public class MainActivity extends Activity {
         logTv = new TextView(this);
         logTv.setText("暂无运行日志");
         logTv.setTextSize(11f);
-        logTv.setTextColor(0xFF4B5563);
+        logTv.setTextColor(C_LOG_TEXT);
         logTv.setTypeface(Typeface.MONOSPACE);
         logTv.setLineSpacing(dp(3), 1f);
         LinearLayout.LayoutParams logLp = new LinearLayout.LayoutParams(
@@ -739,29 +794,28 @@ public class MainActivity extends Activity {
         logCard.addView(logTv, logLp);
         content.addView(logCard);
 
-        scroll.addView(content);
-        homeContainer.addView(scroll);
+        homeScroll.addView(homeContent);
+        homeContainer.addView(homeScroll, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        View bottomDivider = new View(this);
-        bottomDivider.setBackgroundColor(C_LINE);
-        homeContainer.addView(bottomDivider, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
-
-        LinearLayout bottomBar = new LinearLayout(this);
-        bottomBar.setBackgroundColor(0xFFFFFFFF);
-        bottomBar.setPadding(dp(16), dp(10), dp(16), dp(10));
-        Button saveBtn = makeButton("保存设置", true, 26);
-        saveBtn.setOnClickListener(new View.OnClickListener() {
+        homeSaveBtn = makeButton("保存设置", true, 26);
+        homeSaveBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { saveSettings(true); }
         });
-        bottomBar.addView(saveBtn, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
-        homeContainer.addView(bottomBar);
+        FrameLayout.LayoutParams saveLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(52), Gravity.BOTTOM);
+        saveLp.leftMargin = dp(16);
+        saveLp.rightMargin = dp(16);
+        saveLp.bottomMargin = dp(84);
+        homeSaveBtn.setElevation(dp(3));
+        homeContainer.addView(homeSaveBtn, saveLp);
 
         settingsPage = new SettingsPage(this, sp, new Runnable() {
             @Override public void run() { selectTab(TAB_HOME); }
         });
         settingsScroll = settingsPage.getView();
+        settingsScroll.setClipToPadding(false);
+        settingsScroll.setPadding(0, 0, 0, dp(88));
         settingsScroll.setVisibility(View.GONE);
         settingsPage.setListener(new SettingsPage.Listener() {
             @Override public void onUpdateStateChanged(boolean hasUpdate, String latestTag) {
@@ -770,20 +824,85 @@ public class MainActivity extends Activity {
             @Override public void onLogoutRequested() {
                 refreshStatus();
             }
+            @Override public void onGlassNavChanged() {
+                updateNavStyle();
+            }
+            @Override public void onThemeModeChanged() {
+                openSettingsOnCreate = true;
+                recreate();
+            }
         });
         stage.addView(settingsScroll, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        outer.addView(stage);
 
+        // 底部导航：液态玻璃胶囊 / 传统 HyperOS·MIUIX 白色底栏，内容延伸到导航栏背后
+        navHost = new FrameLayout(this);
+        navHost.setBackgroundColor(0x00000000);
+
+        legacyNavContainer = new LinearLayout(this);
+        legacyNavContainer.setOrientation(LinearLayout.VERTICAL);
+        legacyNavContainer.setBackgroundColor(C_CARD);
         View navDivider = new View(this);
         navDivider.setBackgroundColor(C_LINE);
-        outer.addView(navDivider, new LinearLayout.LayoutParams(
+        legacyNavContainer.addView(navDivider, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
-        outer.addView(buildBottomNav(), new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(64)));
+        legacyNavContainer.addView(buildBottomNav(), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        FrameLayout.LayoutParams legacyLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(65), Gravity.BOTTOM);
+        navHost.addView(legacyNavContainer, legacyLp);
 
-        setContentView(outer);
+        glassNav = new LiquidGlassNavView(this);
+        glassNav.setBackdropSource(stage);
+        glassNav.setTabClickListener(new LiquidGlassNavView.OnTabClickListener() {
+            @Override public void onTabClick(int index) {
+                selectTab(index == 0 ? TAB_HOME : TAB_SETTINGS);
+            }
+        });
+        navHost.addView(glassNav, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(76), Gravity.BOTTOM));
+
+        root.addView(stage, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(navHost, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(76), Gravity.BOTTOM));
+
+        setContentView(root);
         selectTab(TAB_HOME);
+        updateNavStyle();
+    }
+
+    /** 根据设置切换液态玻璃导航栏与旧版 HyperOS / MIUIX 底栏，并同步内容底部避让。 */
+    private void updateNavStyle() {
+        if (navHost == null || sp == null) return;
+        boolean glass = sp.getBoolean(AlarmScheduler.KEY_GLASS_NAV, true);
+        int navH = glass ? 76 : 65;
+        ViewGroup.LayoutParams nlp = navHost.getLayoutParams();
+        if (nlp != null && nlp.height != dp(navH)) {
+            nlp.height = dp(navH);
+            navHost.setLayoutParams(nlp);
+        }
+        if (glassNav != null) {
+            glassNav.setVisibility(glass ? View.VISIBLE : View.GONE);
+            if (glass) {
+                glassNav.setSelectedIndex(currentTab == TAB_HOME ? 0 : 1, false);
+                glassNav.refreshBackdrop();
+            }
+        }
+        if (legacyNavContainer != null) {
+            legacyNavContainer.setVisibility(glass ? View.GONE : View.VISIBLE);
+        }
+        if (homeSaveBtn != null) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) homeSaveBtn.getLayoutParams();
+            lp.bottomMargin = dp(glass ? 84 : 73);
+            homeSaveBtn.setLayoutParams(lp);
+        }
+        if (homeContent != null) {
+            homeContent.setPadding(dp(16), dp(18), dp(16), dp(glass ? 154 : 143));
+        }
+        if (settingsScroll != null) {
+            settingsScroll.setPadding(0, 0, 0, dp(glass ? 88 : 76));
+        }
     }
 
     private ImageView makeIconView(int res, int color, int sizeDp) {
@@ -798,7 +917,7 @@ public class MainActivity extends Activity {
     private LinearLayout buildBottomNav() {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setBackgroundColor(0xFFFFFFFF);
+        bar.setBackgroundColor(C_CARD);
         bar.setPadding(dp(14), dp(4), dp(14), dp(6));
         bar.setGravity(Gravity.CENTER_VERTICAL);
 
@@ -822,7 +941,7 @@ public class MainActivity extends Activity {
         item.setGravity(Gravity.CENTER);
         item.setClickable(true);
         item.setFocusable(true);
-        item.setBackground(pillSelector(0x00000000, 0xFFF4F7FC, 18));
+        item.setBackground(pillSelector(0x00000000, C_NAV_PRESS, 18));
 
         FrameLayout iconWrap = new FrameLayout(this);
         iconWrap.setLayoutParams(new LinearLayout.LayoutParams(dp(54), dp(29)));
@@ -879,6 +998,12 @@ public class MainActivity extends Activity {
         if (settingsScroll != null) settingsScroll.setVisibility(home ? View.GONE : View.VISIBLE);
         styleNavItem(home, navHomeIconWrap, navHomeIcon, navHomeLabel);
         styleNavItem(!home, navSettingsIconWrap, navSettingsIcon, navSettingsLabel);
+        if (glassNav != null) {
+            glassNav.setSelectedIndex(home ? 0 : 1, true);
+            glassNav.post(new Runnable() {
+                @Override public void run() { glassNav.refreshBackdrop(); }
+            });
+        }
         if (!home && settingsPage != null) settingsPage.onShown();
     }
 
@@ -893,6 +1018,7 @@ public class MainActivity extends Activity {
             updateBanner.setVisibility(View.GONE);
         }
         if (navSettingsDot != null) navSettingsDot.setVisibility(hasUpdate ? View.VISIBLE : View.GONE);
+        if (glassNav != null) glassNav.setBadgeVisible(hasUpdate);
     }
 
     private TextView addPermissionRow(LinearLayout card, String title, String subtitle, final Runnable action) {
@@ -1042,8 +1168,11 @@ public class MainActivity extends Activity {
             if (enabled && !canDrawOverlays()) {
                 Toast.makeText(this, "已保存并开启定时；请到「运行权限」开启后台弹出页面，否则到点无法执行",
                         Toast.LENGTH_LONG).show();
+            } else if (enabled && Build.VERSION.SDK_INT >= 31 && !canExact()) {
+                Toast.makeText(this, "已保存；精确闹钟未开启时会回退为非精确闹钟，建议在「运行权限」中开启",
+                        Toast.LENGTH_LONG).show();
             } else {
-                Toast.makeText(this, enabled ? "已保存并开启每日定时" : "设置已保存", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, enabled ? "已保存并开启每日定时，到点自动执行" : "设置已保存", Toast.LENGTH_SHORT).show();
             }
         }
         return true;
@@ -1159,6 +1288,22 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void openNotificationSettings() {
+        try {
+            Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+            i.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+            startActivity(i);
+        } catch (Throwable t) {
+            try {
+                Intent details = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + getPackageName()));
+                startActivity(details);
+            } catch (Throwable t2) {
+                Toast.makeText(this, "请到系统设置中允许本应用发送通知", Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
     private boolean canDrawOverlays() {
         if (Build.VERSION.SDK_INT >= 23) {
             try { return Settings.canDrawOverlays(this); } catch (Throwable t) { return false; }
@@ -1234,6 +1379,9 @@ public class MainActivity extends Activity {
         if (overlayStateTv != null) setPermissionState(overlayStateTv, canDrawOverlays(), "已开启");
         if (exactStateTv != null) setPermissionState(exactStateTv, canExact(), "已开启");
         if (batteryStateTv != null) setPermissionState(batteryStateTv, isIgnoringBattery(), "无限制");
+        if (notificationStateTv != null) {
+            setPermissionState(notificationStateTv, TaskNotifier.areNotificationsEnabled(this), "已开启");
+        }
 
         String keyValue = sp.getString(AlarmScheduler.KEY_API_KEY, "");
         boolean hasKey = keyValue != null && keyValue.trim().length() > 0;

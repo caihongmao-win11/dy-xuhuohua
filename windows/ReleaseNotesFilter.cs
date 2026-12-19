@@ -4,8 +4,8 @@ using System.Text.RegularExpressions;
 namespace DyXuhuohua.Windows;
 
 /// <summary>
-/// 整理 GitHub Release 的 Markdown 正文，并按平台过滤：
-/// Windows 端只保留 Windows 相关与双端通用内容，隐藏 Android 专属条目。
+/// 整理 GitHub Release 的 Markdown 正文：客户端只显示「### 新增」分节，
+/// 并按平台过滤：Windows 端只保留 Windows 相关与双端通用内容，隐藏 Android 专属条目。
 /// </summary>
 internal static class ReleaseNotesFilter
 {
@@ -42,6 +42,8 @@ internal static class ReleaseNotesFilter
         if (text.Trim().Length == 0) return "";
 
         List<Block> blocks = ParseBlocks(text);
+        blocks = ExtractNewSection(blocks);
+        if (blocks.Count == 0) return "";
         int forcedPlatform = 0;
         foreach (Block block in blocks)
         {
@@ -100,6 +102,34 @@ internal static class ReleaseNotesFilter
             previousWasHeading = block.Heading;
         }
         return output.ToString().Trim();
+    }
+
+    private static List<Block> ExtractNewSection(List<Block> blocks)
+    {
+        int start = -1;
+        int level = 0;
+        for (int i = 0; i < blocks.Count; i++)
+        {
+            if (!blocks[i].Heading) continue;
+            Match hm = HeadingRe.Match(blocks[i].Text.Trim());
+            if (!hm.Success) continue;
+            string title = CleanupInline(hm.Groups[2].Value).Trim().Trim('：', ':');
+            if (Regex.IsMatch(title, @"^新增(?:功能)?$"))
+            {
+                start = i;
+                level = blocks[i].Level;
+                break;
+            }
+        }
+        List<Block> result = new();
+        if (start < 0) return result;
+        result.Add(blocks[start]);
+        for (int i = start + 1; i < blocks.Count; i++)
+        {
+            if (blocks[i].Heading && blocks[i].Level <= level) break;
+            result.Add(blocks[i]);
+        }
+        return result;
     }
 
     private static List<Block> ParseBlocks(string text)

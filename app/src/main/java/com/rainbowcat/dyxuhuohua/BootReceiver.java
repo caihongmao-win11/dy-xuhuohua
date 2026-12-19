@@ -6,7 +6,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 
 /**
- * 开机 / 应用更新后恢复下一次定时。
+ * 开机、应用更新、系统时间 / 时区变化或精确闹钟权限变化后恢复下一次定时。
  */
 public class BootReceiver extends BroadcastReceiver {
 

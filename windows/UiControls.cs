@@ -1,33 +1,149 @@
 using System.Drawing.Drawing2D;
+using Microsoft.Win32;
 
 namespace DyXuhuohua.Windows;
 
+/// <summary>双主题调色板：跟随系统 / 浅色 / 深色，应用启动或切换主题时重建界面。</summary>
 internal static class Theme
 {
-    public static readonly Color Bg = Color.FromArgb(245, 246, 248);
-    public static readonly Color Card = Color.White;
-    public static readonly Color HeroFill = Color.FromArgb(238, 245, 255);
-    public static readonly Color HeroBorder = Color.FromArgb(220, 232, 255);
-    public static readonly Color Text = Color.FromArgb(17, 17, 17);
-    public static readonly Color Sub = Color.FromArgb(122, 128, 138);
-    public static readonly Color Hint = Color.FromArgb(156, 162, 172);
-    public static readonly Color Line = Color.FromArgb(240, 241, 244);
-    public static readonly Color CardBorder = Color.FromArgb(235, 238, 244);
-    public static readonly Color InputBg = Color.FromArgb(245, 247, 250);
-    public static readonly Color InputBorder = Color.FromArgb(232, 236, 243);
-    public static readonly Color Primary = Color.FromArgb(52, 130, 255);
-    public static readonly Color PrimaryHover = Color.FromArgb(66, 140, 255);
-    public static readonly Color PrimaryPressed = Color.FromArgb(43, 111, 224);
-    public static readonly Color PrimaryTint = Color.FromArgb(234, 242, 255);
-    public static readonly Color PrimaryTintHover = Color.FromArgb(220, 233, 255);
-    public static readonly Color PrimaryTintPressed = Color.FromArgb(206, 224, 255);
-    public static readonly Color Green = Color.FromArgb(29, 181, 108);
-    public static readonly Color Warn = Color.FromArgb(217, 119, 6);
-    public static readonly Color Danger = Color.FromArgb(217, 75, 75);
-    public static readonly Color DangerTint = Color.FromArgb(255, 241, 240);
-    public static readonly Color DangerTintHover = Color.FromArgb(255, 227, 225);
-    public static readonly Color DangerTintPressed = Color.FromArgb(255, 214, 211);
-    public static readonly Color LogBg = Color.FromArgb(247, 249, 252);
+    public static string Mode { get; private set; } = "system";
+    public static bool IsDark { get; private set; }
+
+    public static Color Bg { get; private set; } = Color.FromArgb(245, 246, 248);
+    public static Color Card { get; private set; } = Color.White;
+    public static Color HeroFill { get; private set; } = Color.FromArgb(238, 245, 255);
+    public static Color HeroBorder { get; private set; } = Color.FromArgb(220, 232, 255);
+    public static Color HeroAccent { get; private set; } = Color.FromArgb(86, 124, 190);
+    public static Color Text { get; private set; } = Color.FromArgb(17, 17, 17);
+    public static Color Sub { get; private set; } = Color.FromArgb(122, 128, 138);
+    public static Color Hint { get; private set; } = Color.FromArgb(156, 162, 172);
+    public static Color Line { get; private set; } = Color.FromArgb(240, 241, 244);
+    public static Color CardBorder { get; private set; } = Color.FromArgb(235, 238, 244);
+    public static Color Splitter { get; private set; } = Color.FromArgb(234, 237, 242);
+    public static Color InputBg { get; private set; } = Color.FromArgb(245, 247, 250);
+    public static Color InputBorder { get; private set; } = Color.FromArgb(232, 236, 243);
+    public static Color Primary { get; private set; } = Color.FromArgb(52, 130, 255);
+    public static Color PrimaryHover { get; private set; } = Color.FromArgb(66, 140, 255);
+    public static Color PrimaryPressed { get; private set; } = Color.FromArgb(43, 111, 224);
+    public static Color PrimaryGradientEnd { get; private set; } = Color.FromArgb(107, 168, 255);
+    public static Color PrimaryDisabled { get; private set; } = Color.FromArgb(190, 212, 250);
+    public static Color PrimaryTint { get; private set; } = Color.FromArgb(234, 242, 255);
+    public static Color PrimaryTintHover { get; private set; } = Color.FromArgb(220, 233, 255);
+    public static Color PrimaryTintPressed { get; private set; } = Color.FromArgb(206, 224, 255);
+    public static Color Green { get; private set; } = Color.FromArgb(29, 181, 108);
+    public static Color Warn { get; private set; } = Color.FromArgb(217, 119, 6);
+    public static Color Danger { get; private set; } = Color.FromArgb(217, 75, 75);
+    public static Color DangerTint { get; private set; } = Color.FromArgb(255, 241, 240);
+    public static Color DangerTintHover { get; private set; } = Color.FromArgb(255, 227, 225);
+    public static Color DangerTintPressed { get; private set; } = Color.FromArgb(255, 214, 211);
+    public static Color DangerDisabled { get; private set; } = Color.FromArgb(244, 245, 248);
+    public static Color ControlDisabled { get; private set; } = Color.FromArgb(240, 242, 246);
+    public static Color LogBg { get; private set; } = Color.FromArgb(247, 249, 252);
+    public static Color LogText { get; private set; } = Color.FromArgb(75, 85, 99);
+    public static Color SwitchOff { get; private set; } = Color.FromArgb(208, 213, 222);
+    public static Color ProgressTrack { get; private set; } = Color.FromArgb(233, 237, 244);
+
+    public static void Apply(string mode)
+    {
+        string normalized = string.Equals(mode, "dark", StringComparison.OrdinalIgnoreCase) ? "dark"
+            : string.Equals(mode, "light", StringComparison.OrdinalIgnoreCase) ? "light" : "system";
+        Mode = normalized;
+        IsDark = normalized == "dark" || (normalized == "system" && IsSystemDark());
+        if (IsDark) ApplyDark(); else ApplyLight();
+    }
+
+    public static string NormalizeMode(string mode)
+    {
+        return string.Equals(mode, "dark", StringComparison.OrdinalIgnoreCase) ? "dark"
+            : string.Equals(mode, "light", StringComparison.OrdinalIgnoreCase) ? "light" : "system";
+    }
+
+    private static bool IsSystemDark()
+    {
+        try
+        {
+            using RegistryKey key = Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+            object value = key?.GetValue("AppsUseLightTheme");
+            if (value is int i) return i == 0;
+        }
+        catch { }
+        return false;
+    }
+
+    private static void ApplyLight()
+    {
+        Bg = Color.FromArgb(245, 246, 248);
+        Card = Color.White;
+        HeroFill = Color.FromArgb(238, 245, 255);
+        HeroBorder = Color.FromArgb(220, 232, 255);
+        HeroAccent = Color.FromArgb(86, 124, 190);
+        Text = Color.FromArgb(17, 17, 17);
+        Sub = Color.FromArgb(122, 128, 138);
+        Hint = Color.FromArgb(156, 162, 172);
+        Line = Color.FromArgb(240, 241, 244);
+        CardBorder = Color.FromArgb(235, 238, 244);
+        Splitter = Color.FromArgb(234, 237, 242);
+        InputBg = Color.FromArgb(245, 247, 250);
+        InputBorder = Color.FromArgb(232, 236, 243);
+        Primary = Color.FromArgb(52, 130, 255);
+        PrimaryHover = Color.FromArgb(66, 140, 255);
+        PrimaryPressed = Color.FromArgb(43, 111, 224);
+        PrimaryGradientEnd = Color.FromArgb(107, 168, 255);
+        PrimaryDisabled = Color.FromArgb(190, 212, 250);
+        PrimaryTint = Color.FromArgb(234, 242, 255);
+        PrimaryTintHover = Color.FromArgb(220, 233, 255);
+        PrimaryTintPressed = Color.FromArgb(206, 224, 255);
+        Green = Color.FromArgb(29, 181, 108);
+        Warn = Color.FromArgb(217, 119, 6);
+        Danger = Color.FromArgb(217, 75, 75);
+        DangerTint = Color.FromArgb(255, 241, 240);
+        DangerTintHover = Color.FromArgb(255, 227, 225);
+        DangerTintPressed = Color.FromArgb(255, 214, 211);
+        DangerDisabled = Color.FromArgb(244, 245, 248);
+        ControlDisabled = Color.FromArgb(240, 242, 246);
+        LogBg = Color.FromArgb(247, 249, 252);
+        LogText = Color.FromArgb(75, 85, 99);
+        SwitchOff = Color.FromArgb(208, 213, 222);
+        ProgressTrack = Color.FromArgb(233, 237, 244);
+    }
+
+    private static void ApplyDark()
+    {
+        Bg = Color.FromArgb(15, 18, 24);
+        Card = Color.FromArgb(26, 31, 40);
+        HeroFill = Color.FromArgb(24, 36, 58);
+        HeroBorder = Color.FromArgb(42, 58, 85);
+        HeroAccent = Color.FromArgb(143, 184, 255);
+        Text = Color.FromArgb(241, 244, 250);
+        Sub = Color.FromArgb(154, 164, 180);
+        Hint = Color.FromArgb(110, 119, 136);
+        Line = Color.FromArgb(42, 49, 61);
+        CardBorder = Color.FromArgb(42, 49, 61);
+        Splitter = Color.FromArgb(34, 40, 52);
+        InputBg = Color.FromArgb(35, 42, 54);
+        InputBorder = Color.FromArgb(46, 54, 68);
+        Primary = Color.FromArgb(108, 162, 255);
+        PrimaryHover = Color.FromArgb(124, 176, 255);
+        PrimaryPressed = Color.FromArgb(79, 134, 235);
+        PrimaryGradientEnd = Color.FromArgb(90, 146, 245);
+        PrimaryDisabled = Color.FromArgb(42, 61, 92);
+        PrimaryTint = Color.FromArgb(30, 45, 71);
+        PrimaryTintHover = Color.FromArgb(38, 58, 92);
+        PrimaryTintPressed = Color.FromArgb(46, 69, 108);
+        Green = Color.FromArgb(61, 214, 140);
+        Warn = Color.FromArgb(240, 166, 58);
+        Danger = Color.FromArgb(255, 133, 133);
+        DangerTint = Color.FromArgb(58, 34, 37);
+        DangerTintHover = Color.FromArgb(74, 42, 46);
+        DangerTintPressed = Color.FromArgb(86, 50, 56);
+        DangerDisabled = Color.FromArgb(35, 42, 54);
+        ControlDisabled = Color.FromArgb(35, 42, 54);
+        LogBg = Color.FromArgb(19, 24, 33);
+        LogText = Color.FromArgb(197, 205, 218);
+        SwitchOff = Color.FromArgb(68, 77, 92);
+        ProgressTrack = Color.FromArgb(39, 46, 58);
+    }
 
     public static Font UiFont(float size = 9F, FontStyle style = FontStyle.Regular) =>
         new("Microsoft YaHei UI", size, style);
@@ -184,7 +300,7 @@ internal static class Ui
                 b.HoverColor = Theme.PrimaryHover;
                 b.PressedColor = Theme.PrimaryPressed;
                 b.ForeColor = Color.White;
-                b.DisabledColor = Color.FromArgb(190, 212, 250);
+                b.DisabledColor = Theme.PrimaryDisabled;
                 b.DisabledTextColor = Color.White;
                 break;
             case UiButtonStyle.Danger:
@@ -192,7 +308,7 @@ internal static class Ui
                 b.HoverColor = Theme.DangerTintHover;
                 b.PressedColor = Theme.DangerTintPressed;
                 b.ForeColor = Theme.Danger;
-                b.DisabledColor = Color.FromArgb(244, 245, 248);
+                b.DisabledColor = Theme.DangerDisabled;
                 b.DisabledTextColor = Theme.Hint;
                 break;
             default:
@@ -200,7 +316,7 @@ internal static class Ui
                 b.HoverColor = Theme.PrimaryTintHover;
                 b.PressedColor = Theme.PrimaryTintPressed;
                 b.ForeColor = Theme.Primary;
-                b.DisabledColor = Color.FromArgb(240, 242, 246);
+                b.DisabledColor = Theme.ControlDisabled;
                 b.DisabledTextColor = Theme.Hint;
                 break;
         }
@@ -277,7 +393,7 @@ internal sealed class UiButton : Button
     public Color NormalColor { get; set; } = Theme.PrimaryTint;
     public Color HoverColor { get; set; } = Theme.PrimaryTintHover;
     public Color PressedColor { get; set; } = Theme.PrimaryTintPressed;
-    public Color DisabledColor { get; set; } = Color.FromArgb(240, 242, 246);
+    public Color DisabledColor { get; set; } = Theme.ControlDisabled;
     public Color DisabledTextColor { get; set; } = Theme.Hint;
     public Color HoverBorderColor { get; set; } = Color.Transparent;
     public int CornerRadius { get; set; } = 18;
@@ -480,7 +596,7 @@ internal sealed class ToggleSwitch : Control
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
         RectangleF track = new(0.5F, (Height - 24F) / 2F + 0.5F, Width - 1F, 23F);
         using (GraphicsPath tp = Theme.RoundPath(track, 11.5F))
-        using (SolidBrush tb = new(_checked ? Theme.Primary : Color.FromArgb(208, 213, 222)))
+        using (SolidBrush tb = new(_checked ? Theme.Primary : Theme.SwitchOff))
         {
             e.Graphics.FillPath(tb, tp);
         }
@@ -528,7 +644,7 @@ internal sealed class RoundedProgressBar : Control
         float y = (Height - h) / 2F;
         RectangleF track = new(0, y, Math.Max(1, Width), h);
         using (GraphicsPath tp = Theme.RoundPath(track, h / 2F))
-        using (SolidBrush tb = new(Color.FromArgb(233, 237, 244)))
+        using (SolidBrush tb = new(Theme.ProgressTrack))
         {
             e.Graphics.FillPath(tb, tp);
         }
@@ -537,7 +653,7 @@ internal sealed class RoundedProgressBar : Control
         float w = Math.Max(h, Math.Max(1, Width) * ratio);
         RectangleF bar = new(0, y, Math.Min(Width, w), h);
         using GraphicsPath bp = Theme.RoundPath(bar, h / 2F);
-        using LinearGradientBrush lb = new(bar, Theme.Primary, Color.FromArgb(107, 168, 255), LinearGradientMode.Horizontal);
+        using LinearGradientBrush lb = new(bar, Theme.Primary, Theme.PrimaryGradientEnd, LinearGradientMode.Horizontal);
         e.Graphics.FillPath(lb, bp);
     }
 }

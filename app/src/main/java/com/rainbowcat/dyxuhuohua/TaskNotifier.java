@@ -184,6 +184,16 @@ public class TaskNotifier {
         } catch (Throwable ignored) {}
     }
 
+    public static boolean areNotificationsEnabled(Context ctx) {
+        if (ctx == null) return false;
+        try {
+            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            return nm == null || nm.areNotificationsEnabled();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     public static void notifyPermission(Context ctx, String message) {
         notifyResult(ctx, false, "续火花需要悬浮窗权限", message);
     }

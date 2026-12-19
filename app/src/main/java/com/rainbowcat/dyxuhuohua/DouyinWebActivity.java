@@ -57,18 +57,18 @@ public class DouyinWebActivity extends Activity {
 
     private static final String TAG = "DyXuhuohuaSms";
 
-    private static final int COLOR_BG = 0xFFF5F6F8;
-    private static final int COLOR_CARD = 0xFFFFFFFF;
-    private static final int COLOR_TEXT = 0xFF111111;
-    private static final int COLOR_SUBTEXT = 0xFF7A808A;
-    private static final int COLOR_HINT = 0xFF9AA0A8;
-    private static final int COLOR_BLUE = 0xFF3482FF;
-    private static final int COLOR_BLUE_BG = 0xFFEAF2FF;
-    private static final int COLOR_ORANGE = 0xFFD97706;
-    private static final int COLOR_GREEN = 0xFF16A34A;
-    private static final int COLOR_DIVIDER = 0xFFEEF0F3;
-    private static final int COLOR_INPUT_BG = 0xFFF7F8FA;
-    private static final int COLOR_INPUT_STROKE = 0xFFE5E7EB;
+    private static int COLOR_BG = 0xFFF5F6F8;
+    private static int COLOR_CARD = 0xFFFFFFFF;
+    private static int COLOR_TEXT = 0xFF111111;
+    private static int COLOR_SUBTEXT = 0xFF7A808A;
+    private static int COLOR_HINT = 0xFF9AA0A8;
+    private static int COLOR_BLUE = 0xFF3482FF;
+    private static int COLOR_BLUE_BG = 0xFFEAF2FF;
+    private static int COLOR_ORANGE = 0xFFD97706;
+    private static int COLOR_GREEN = 0xFF16A34A;
+    private static int COLOR_DIVIDER = 0xFFEEF0F3;
+    private static int COLOR_INPUT_BG = 0xFFF7F8FA;
+    private static int COLOR_INPUT_STROKE = 0xFFE5E7EB;
 
     private static final String URL_CHAT = WebViewSetup.CHAT_URL;
     private static final String URL_HOME = "https://www.douyin.com/";
@@ -287,12 +287,26 @@ public class DouyinWebActivity extends Activity {
         return g;
     }
 
+    private void bindThemeColors() {
+        UiTheme.Palette p = UiTheme.palette(this);
+        COLOR_BG = p.bg;
+        COLOR_CARD = p.card;
+        COLOR_TEXT = p.text;
+        COLOR_SUBTEXT = p.sub;
+        COLOR_HINT = p.hint;
+        COLOR_BLUE = p.primary;
+        COLOR_BLUE_BG = p.primaryTint;
+        COLOR_ORANGE = p.warn;
+        COLOR_GREEN = p.green;
+        COLOR_DIVIDER = p.line;
+        COLOR_INPUT_BG = p.input;
+        COLOR_INPUT_STROKE = p.line;
+    }
+
     private void applySystemBars() {
         try {
             Window w = getWindow();
-            int flags = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            if (Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            w.getDecorView().setSystemUiVisibility(flags);
+            UiTheme.applySystemBarIcons(this, UiTheme.isDark(this));
             w.setStatusBarColor(COLOR_BG);
             w.setNavigationBarColor(COLOR_CARD);
         } catch (Throwable ignored) {}
@@ -357,7 +371,9 @@ public class DouyinWebActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        UiTheme.applyActivityTheme(this);
         super.onCreate(savedInstanceState);
+        bindThemeColors();
         applySystemBars();
 
         FrameLayout root = new FrameLayout(this);
@@ -504,7 +520,7 @@ public class DouyinWebActivity extends Activity {
         backBtn.setTextSize(20);
         backBtn.setTextColor(COLOR_TEXT);
         backBtn.setGravity(Gravity.CENTER);
-        backBtn.setBackground(rounded(0xFFF2F3F5, 20));
+        backBtn.setBackground(rounded(COLOR_CARD, 20));
         backBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { finish(); }
         });

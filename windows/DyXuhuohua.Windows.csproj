@@ -8,9 +8,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>DyXuhuohua.Windows</RootNamespace>
     <AssemblyName>dy-xuhuohua</AssemblyName>
-    <Version>1.4</Version>
-    <AssemblyVersion>1.4.0.0</AssemblyVersion>
-    <FileVersion>1.4.0.0</FileVersion>
+    <Version>1.5</Version>
+    <AssemblyVersion>1.5.0.0</AssemblyVersion>
+    <FileVersion>1.5.0.0</FileVersion>
     <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
@@ -27,6 +27,7 @@
     <EmbeddedResource Include="..\shared\spark_web.js" LogicalName="spark_web.js" />
     <EmbeddedResource Include="donate_qr_code.png" LogicalName="donate_qr_code.png" />
     <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
+    <EmbeddedResource Include="flame.png" LogicalName="flame.png" />
   </ItemGroup>
 
 </Project>

@@ -5,7 +5,7 @@ namespace DyXuhuohua.Windows;
 internal static class Program
 {
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
@@ -20,7 +20,9 @@ internal static class Program
         };
         try
         {
-            Application.Run(new MainForm());
+            bool startMinimized = args != null && args.Any(a =>
+                a != null && a.Equals("--minimized", StringComparison.OrdinalIgnoreCase));
+            Application.Run(new MainForm(startMinimized));
         }
         catch (Exception ex)
         {

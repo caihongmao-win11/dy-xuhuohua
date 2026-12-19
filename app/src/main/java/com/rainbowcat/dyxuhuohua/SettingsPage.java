@@ -41,21 +41,43 @@ public class SettingsPage {
     public interface Listener {
         void onUpdateStateChanged(boolean hasUpdate, String latestTag);
         void onLogoutRequested();
+        void onGlassNavChanged();
+        void onThemeModeChanged();
     }
 
-    private static final int C_BG = 0xFFF5F6F8;
-    private static final int C_CARD = 0xFFFFFFFF;
-    private static final int C_TEXT = 0xFF111111;
-    private static final int C_SUB = 0xFF7A808A;
-    private static final int C_HINT = 0xFFA8ADB6;
-    private static final int C_LINE = 0xFFF0F1F4;
-    private static final int C_INPUT = 0xFFF5F7FA;
-    private static final int C_PRIMARY = 0xFF3482FF;
-    private static final int C_PRIMARY_PRESS = 0xFF2B6FE0;
-    private static final int C_PRIMARY_TINT = 0xFFEAF2FF;
-    private static final int C_PRIMARY_TINT_PRESS = 0xFFDCE9FF;
-    private static final int C_GREEN = 0xFF1DB56C;
-    private static final int C_WARN = 0xFFD97706;
+    private static int C_BG = 0xFFF5F6F8;
+    private static int C_CARD = 0xFFFFFFFF;
+    private static int C_TEXT = 0xFF111111;
+    private static int C_SUB = 0xFF7A808A;
+    private static int C_HINT = 0xFFA8ADB6;
+    private static int C_LINE = 0xFFF0F1F4;
+    private static int C_INPUT = 0xFFF5F7FA;
+    private static int C_PRIMARY = 0xFF3482FF;
+    private static int C_PRIMARY_PRESS = 0xFF2B6FE0;
+    private static int C_PRIMARY_TINT = 0xFFEAF2FF;
+    private static int C_PRIMARY_TINT_PRESS = 0xFFDCE9FF;
+    private static int C_GREEN = 0xFF1DB56C;
+    private static int C_WARN = 0xFFD97706;
+    private static int C_SWITCH_OFF = 0xFFD8DBE0;
+    private static int C_UPDATE_START = 0xFFEAF3FF;
+    private static int C_UPDATE_END = 0xFFFFFFFF;
+    private static int C_UPDATE_BORDER = 0xFFDCE8FF;
+    private static int C_PILL_BG = 0xFFF0F2F5;
+    private static int C_CHANGELOG_BG = 0xFFF7F9FC;
+    private static int C_LOG_TEXT = 0xFF4B5563;
+    private static int C_LOGOUT_BG = 0xFFFFF1F0;
+    private static int C_LOGOUT_PRESS = 0xFFFFE1DF;
+    private static int C_DANGER = 0xFFD94B4B;
+    private static int C_QQ_BG = 0xFFF0F7FF;
+    private static int C_QQ_TINT = 0xFFE8F4FF;
+    private static int C_QQ_BLUE = 0xFF1688F0;
+    private static int C_HEART_BG = 0xFFFFEFEC;
+    private static int C_HEART_ICON = 0xFFFF6B57;
+    private static int C_STATUS_GREEN_BG = 0xFFE7F8EF;
+    private static int C_STATUS_WARN_BG = 0xFFFFF4E5;
+    private static int C_STATUS_ERR_BG = 0xFFFDECEC;
+    private static int C_STATUS_ERR_TEXT = 0xFFD64545;
+    private static int C_LOG_BG = 0xFFFFFFFF;
 
     private final Activity activity;
     private final SharedPreferences sp;
@@ -90,7 +112,7 @@ public class SettingsPage {
     private boolean pendingInstall = false;
 
     private Listener listener;
-    private String currentVersion = "1.4";
+    private String currentVersion = "1.5";
     private String latestTag = "";
     private String latestName = "";
     private String latestBody = "";
@@ -108,6 +130,7 @@ public class SettingsPage {
         this.activity = activity;
         this.sp = sp;
         this.onClose = onClose;
+        bindThemeColors();
         this.currentVersion = UpdateChecker.currentVersionName(activity);
         loadCache();
         syncDownloadedApk();
@@ -116,6 +139,43 @@ public class SettingsPage {
 
     public ScrollView getView() {
         return scrollView;
+    }
+
+    private void bindThemeColors() {
+        UiTheme.Palette p = UiTheme.palette(activity);
+        C_BG = p.bg;
+        C_CARD = p.card;
+        C_TEXT = p.text;
+        C_SUB = p.sub;
+        C_HINT = p.hint;
+        C_LINE = p.line;
+        C_INPUT = p.input;
+        C_PRIMARY = p.primary;
+        C_PRIMARY_PRESS = p.primaryPress;
+        C_PRIMARY_TINT = p.primaryTint;
+        C_PRIMARY_TINT_PRESS = p.primaryTintPress;
+        C_GREEN = p.green;
+        C_WARN = p.warn;
+        C_SWITCH_OFF = p.switchOff;
+        C_UPDATE_START = p.updateStart;
+        C_UPDATE_END = p.updateEnd;
+        C_UPDATE_BORDER = p.updateBorder;
+        C_PILL_BG = p.pillBg;
+        C_CHANGELOG_BG = p.changelogBg;
+        C_LOG_TEXT = p.logText;
+        C_LOGOUT_BG = p.logoutBg;
+        C_LOGOUT_PRESS = p.logoutBgPress;
+        C_DANGER = p.danger;
+        C_QQ_BG = p.qqBg;
+        C_QQ_TINT = p.qqTint;
+        C_QQ_BLUE = p.qqBlue;
+        C_HEART_BG = p.heartBg;
+        C_HEART_ICON = p.danger;
+        C_STATUS_GREEN_BG = p.statusGreenBg;
+        C_STATUS_WARN_BG = p.statusWarnBg;
+        C_STATUS_ERR_BG = p.statusErrBg;
+        C_STATUS_ERR_TEXT = p.statusErrText;
+        C_LOG_BG = p.logBg;
     }
 
     public void setListener(Listener listener) {
@@ -366,7 +426,7 @@ public class SettingsPage {
         sw.setShowText(false);
         int[][] states = new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}};
         sw.setThumbTintList(new ColorStateList(states, new int[]{0xFFFFFFFF, 0xFFFFFFFF}));
-        sw.setTrackTintList(new ColorStateList(states, new int[]{C_PRIMARY, 0xFFD8DBE0}));
+        sw.setTrackTintList(new ColorStateList(states, new int[]{C_PRIMARY, C_SWITCH_OFF}));
         sw.setPadding(0, 0, 0, 0);
     }
 
@@ -421,7 +481,7 @@ public class SettingsPage {
         // 版本与更新卡片
         LinearLayout updateCard = new LinearLayout(activity);
         updateCard.setOrientation(LinearLayout.VERTICAL);
-        updateCard.setBackground(gradient(0xFFEAF3FF, 0xFFFFFFFF, 24, 0xFFDCE8FF));
+        updateCard.setBackground(gradient(C_UPDATE_START, C_UPDATE_END, 24, C_UPDATE_BORDER));
         updateCard.setPadding(dp(18), dp(17), dp(18), dp(17));
         updateCard.setElevation(dp(0.8f));
         LinearLayout.LayoutParams uclp = new LinearLayout.LayoutParams(
@@ -430,13 +490,12 @@ public class SettingsPage {
         updateCard.setLayoutParams(uclp);
 
         LinearLayout topRow = makeRow();
+        // 透明火苗：不再带白色方块底，深色模式下也不会突兀。
         FrameLayout appIconBox = new FrameLayout(activity);
-        appIconBox.setBackground(rounded(0xFFFFFFFF, 18));
-        appIconBox.setElevation(dp(1.5f));
         ImageView appIcon = new ImageView(activity);
-        appIcon.setImageResource(R.mipmap.ic_launcher);
+        appIcon.setImageResource(R.drawable.ic_flame);
         appIcon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        appIconBox.addView(appIcon, new FrameLayout.LayoutParams(dp(52), dp(52), Gravity.CENTER));
+        appIconBox.addView(appIcon, new FrameLayout.LayoutParams(dp(58), dp(58), Gravity.CENTER));
         topRow.addView(appIconBox, new LinearLayout.LayoutParams(dp(64), dp(64)));
 
         LinearLayout appText = new LinearLayout(activity);
@@ -453,14 +512,14 @@ public class SettingsPage {
 
         statusPillTv = makeText("尚未检查", 11.5f, C_SUB, true);
         statusPillTv.setPadding(dp(10), dp(5), dp(10), dp(5));
-        statusPillTv.setBackground(rounded(0xFFF0F2F5, 12));
+        statusPillTv.setBackground(rounded(C_PILL_BG, 12));
         topRow.addView(statusPillTv);
         updateCard.addView(topRow);
 
         TextView slogan = makeText("让每一簇火花，都不缺席。", 14f, C_TEXT, true);
         setMargins(slogan, 0, 14, 0, 0);
         updateCard.addView(slogan);
-        TextView intro = makeText("本地运行的 Android 自动续火花工具，支持 App 内验证码登录、自动识别一对一火花好友、跳过群聊、每日定时与本地 / AI 双文案。",
+        TextView intro = makeText("在抖音网页版中模拟真人点击、输入和发送，不直接调用发消息接口，保留官方登录与风控链路；支持自动识别火花好友、跳过群聊、每日定时与本机 / AI 双文案。",
                 12.5f, C_SUB, false);
         intro.setLineSpacing(dp(3), 1f);
         setMargins(intro, 0, 6, 0, 0);
@@ -495,9 +554,9 @@ public class SettingsPage {
         changelogTv = new TextView(activity);
         changelogTv.setText("暂无更新日志");
         changelogTv.setTextSize(12.5f);
-        changelogTv.setTextColor(0xFF4B5563);
+        changelogTv.setTextColor(C_LOG_TEXT);
         changelogTv.setLineSpacing(dp(3), 1f);
-        changelogTv.setBackground(rounded(0xFFF7F9FC, 16));
+        changelogTv.setBackground(rounded(C_CHANGELOG_BG, 16));
         changelogTv.setPadding(dp(12), dp(10), dp(12), dp(10));
         changelogTv.setIncludeFontPadding(false);
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
@@ -600,10 +659,10 @@ public class SettingsPage {
         logoutBtn.setGravity(Gravity.CENTER);
         logoutBtn.setClickable(true);
         logoutBtn.setFocusable(true);
-        logoutBtn.setBackground(pillSelector(0xFFFFF1F0, 0xFFFFE1DF, 20));
+        logoutBtn.setBackground(pillSelector(C_LOGOUT_BG, C_LOGOUT_PRESS, 20));
         logoutBtn.setPadding(dp(13), 0, dp(13), 0);
         logoutBtn.setElevation(0);
-        TextView logoutTv = makeText("退出登录", 13.5f, 0xFFD94B4B, true);
+        TextView logoutTv = makeText("退出登录", 13.5f, C_DANGER, true);
         logoutBtn.addView(logoutTv);
         LinearLayout.LayoutParams lblp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
@@ -620,6 +679,75 @@ public class SettingsPage {
         accountCard.addView(logoutTip);
         content.addView(accountCard);
 
+        // 外观与导航
+        content.addView(sectionTitle("外观与导航"));
+        LinearLayout appearanceCard = makeCard();
+
+        appearanceCard.addView(makeText("深色模式", 15f, C_TEXT, false));
+        TextView themeSub = makeText("跟随系统自动切换，或固定使用浅色 / 深色主题", 12f, C_SUB, false);
+        themeSub.setLineSpacing(dp(2), 1f);
+        setMargins(themeSub, 0, 3, 0, 0);
+        appearanceCard.addView(themeSub);
+
+        final String currentMode = UiTheme.getMode(activity);
+        LinearLayout themeOptions = makeRow();
+        LinearLayout.LayoutParams toLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        toLp.topMargin = dp(11);
+        themeOptions.setLayoutParams(toLp);
+        final String[] modes = {UiTheme.MODE_SYSTEM, UiTheme.MODE_LIGHT, UiTheme.MODE_DARK};
+        final String[] labels = {"跟随系统", "浅色", "深色"};
+        for (int i = 0; i < modes.length; i++) {
+            final String mode = modes[i];
+            boolean selected = mode.equals(currentMode);
+            TextView option = makeText(labels[i], 13.5f,
+                    selected ? 0xFFFFFFFF : C_SUB, selected);
+            option.setGravity(Gravity.CENTER);
+            option.setClickable(true);
+            option.setFocusable(true);
+            option.setPadding(dp(4), dp(10), dp(4), dp(10));
+            option.setBackground(rounded(selected ? C_PRIMARY : C_INPUT, 14));
+            option.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    if (mode.equals(UiTheme.getMode(activity))) return;
+                    sp.edit().putString(AlarmScheduler.KEY_THEME_MODE, mode).apply();
+                    if (listener != null) listener.onThemeModeChanged();
+                }
+            });
+            LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(0, dp(40), 1f);
+            if (i < modes.length - 1) olp.rightMargin = dp(8);
+            themeOptions.addView(option, olp);
+        }
+        appearanceCard.addView(themeOptions);
+        addDivider(appearanceCard);
+
+        LinearLayout glassRow = makeRow();
+        LinearLayout glassLeft = new LinearLayout(activity);
+        glassLeft.setOrientation(LinearLayout.VERTICAL);
+        glassLeft.addView(makeText("液态玻璃导航栏", 15f, C_TEXT, false));
+        TextView glassSub = makeText("玻璃胶囊、模糊折射与液滴滑动效果（Android 13+ 折射 / 低版本磨砂）；关闭后恢复 HyperOS / MIUIX 底栏", 12f, C_SUB, false);
+        glassSub.setLineSpacing(dp(2), 1f);
+        setMargins(glassSub, 0, 3, 0, 0);
+        glassLeft.addView(glassSub);
+        glassRow.addView(glassLeft, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Switch glassSw = new Switch(activity);
+        styleSwitch(glassSw);
+        glassSw.setChecked(sp.getBoolean(AlarmScheduler.KEY_GLASS_NAV, true));
+        glassSw.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            sp.edit().putBoolean(AlarmScheduler.KEY_GLASS_NAV, isChecked).apply();
+            Toast.makeText(activity,
+                    isChecked ? "已开启液态玻璃导航栏" : "已关闭，恢复 HyperOS / MIUIX 底栏",
+                    Toast.LENGTH_SHORT).show();
+            if (listener != null) listener.onGlassNavChanged();
+        });
+        LinearLayout.LayoutParams gswlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        gswlp.leftMargin = dp(10);
+        glassRow.addView(glassSw, gswlp);
+        appearanceCard.addView(glassRow);
+        content.addView(appearanceCard);
+
         // 关于软件
         content.addView(sectionTitle("关于软件"));
         LinearLayout aboutCard = makeCard();
@@ -628,7 +756,7 @@ public class SettingsPage {
         LinearLayout aboutHeadText = new LinearLayout(activity);
         aboutHeadText.setOrientation(LinearLayout.VERTICAL);
         aboutHeadText.addView(makeText("续火花助手", 16f, C_TEXT, true));
-        TextView aboutTag = makeText("Android 8.0+ · 本地运行 · MIT 开源", 12f, C_SUB, false);
+        TextView aboutTag = makeText("Android 8.0+ · 本地运行 · GPL-3.0 开源", 12f, C_SUB, false);
         setMargins(aboutTag, 0, 3, 0, 0);
         aboutHeadText.addView(aboutTag);
         LinearLayout.LayoutParams ahtlp = new LinearLayout.LayoutParams(
@@ -638,7 +766,7 @@ public class SettingsPage {
         aboutCard.addView(aboutHead);
 
         addDivider(aboutCard);
-        TextView aboutDesc = makeText("在 App 内嵌抖音网页版完成手机号验证码登录，自动识别带火花的一对一好友并跳过群聊，按设定时间发送每日问候。登录 Cookie、设置与 API Key 仅保存在本机，不收集、不上传用户数据。",
+        TextView aboutDesc = makeText("在 App 内嵌抖音网页版中模拟真人点击、输入和发送，不直接调用发消息接口，保留官方登录与风控链路；自动识别带火花的一对一好友并跳过群聊，按设定时间发送每日问候。支持开机自启动与后台定时执行。登录 Cookie、设置与 API Key 仅保存在本机，不收集、不上传用户数据。",
                 12.5f, C_SUB, false);
         aboutDesc.setLineSpacing(dp(3), 1f);
         aboutCard.addView(aboutDesc);
@@ -653,7 +781,7 @@ public class SettingsPage {
                 UpdateChecker.REPO, UpdateChecker.REPO_URL));
         addDivider(aboutCard);
         aboutCard.addView(makeLinkRow(R.drawable.ic_shield, "开源协议",
-                "MIT License", UpdateChecker.LICENSE_URL));
+                "GNU GPL v3.0", UpdateChecker.LICENSE_URL));
         content.addView(aboutCard);
 
         // 使用说明
@@ -663,7 +791,7 @@ public class SettingsPage {
                 "在首页点「手机号登录抖音」，输入手机号与短信验证码完成登录，Cookie 仅保存在本机。"));
         addDivider(guideCard);
         guideCard.addView(makeStepRow("2", "配置并授权",
-                "设置火花好友总数、文案与发送时间；在首页「运行权限」开启后台弹出页面、精确闹钟与电池无限制。"));
+                "设置火花好友总数、文案与发送时间；在首页「运行权限」开启后台弹出页面、精确闹钟、电池无限制与通知权限，HyperOS 再允许自启动。"));
         addDivider(guideCard);
         guideCard.addView(makeStepRow("3", "测试并开启定时",
                 "先点「立即测试」确认日志显示发送成功，再打开「启用每日自动发送」并点击底部「保存设置」。"));
@@ -691,7 +819,7 @@ public class SettingsPage {
         authorOpen.setPadding(dp(6), dp(8), 0, dp(8));
         authorRow.addView(authorOpen);
         authorRow.setClickable(true);
-        authorRow.setBackground(pressBg(0xFFF5F7FA, 16));
+        authorRow.setBackground(pressBg(C_INPUT, 16));
         authorRow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { openUrl(UpdateChecker.DOUYIN_URL); }
         });
@@ -711,9 +839,9 @@ public class SettingsPage {
         LinearLayout qqRow = makeRow();
         qqRow.setClickable(true);
         qqRow.setFocusable(true);
-        qqRow.setBackground(pressBg(0xFFF0F7FF, 16));
+        qqRow.setBackground(pressBg(C_QQ_BG, 16));
         qqRow.setPadding(dp(4), dp(8), dp(4), dp(8));
-        qqRow.addView(makeIconBadge(R.drawable.ic_group, 0xFF1688F0, 0xFFE8F4FF, 40));
+        qqRow.addView(makeIconBadge(R.drawable.ic_group, C_QQ_BLUE, C_QQ_TINT, 40));
         LinearLayout qqText = new LinearLayout(activity);
         qqText.setOrientation(LinearLayout.VERTICAL);
         qqText.addView(makeText("QQ 交流群", 15f, C_TEXT, true));
@@ -724,7 +852,7 @@ public class SettingsPage {
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         qqtlp.leftMargin = dp(11);
         qqRow.addView(qqText, qqtlp);
-        TextView qqOpen = makeText("加入 ›", 13f, 0xFF1688F0, true);
+        TextView qqOpen = makeText("加入 ›", 13f, C_QQ_BLUE, true);
         qqOpen.setPadding(dp(6), dp(8), dp(2), dp(8));
         qqRow.addView(qqOpen);
         qqRow.setOnClickListener(new View.OnClickListener() {
@@ -735,7 +863,7 @@ public class SettingsPage {
         addDivider(communityCard);
 
         LinearLayout donateHead = makeRow();
-        donateHead.addView(makeIconBadge(R.drawable.ic_heart, 0xFFFF6B57, 0xFFFFEFEC, 38));
+        donateHead.addView(makeIconBadge(R.drawable.ic_heart, C_HEART_ICON, C_HEART_BG, 38));
         LinearLayout donateText = new LinearLayout(activity);
         donateText.setOrientation(LinearLayout.VERTICAL);
         donateText.addView(makeText("赞赏支持", 15f, C_TEXT, true));
@@ -797,7 +925,7 @@ public class SettingsPage {
         disclaimer.setLayoutParams(dlp);
         content.addView(disclaimer);
 
-        TextView footer = makeText("dy-xuhuohua · v" + currentVersion + " · MIT License", 11f, C_HINT, false);
+        TextView footer = makeText("dy-xuhuohua · v" + currentVersion + " · GPL-3.0 License", 11f, C_HINT, false);
         footer.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -870,7 +998,7 @@ public class SettingsPage {
         LinearLayout row = makeRow();
         row.setClickable(true);
         row.setFocusable(true);
-        row.setBackground(pressBg(0xFFF5F7FA, 14));
+        row.setBackground(pressBg(C_INPUT, 14));
         row.setPadding(0, dp(3), 0, dp(3));
         row.addView(makeIcon(iconRes, C_PRIMARY, 21));
         LinearLayout textCol = new LinearLayout(activity);
@@ -902,30 +1030,20 @@ public class SettingsPage {
         }
     }
 
-    /** 直接拉起 QQ 并打开群资料卡；未安装 QQ 时复制群号并提示手动搜索。 */
+    /** 通过 QQ 群 universal-share 邀请链接打开群资料 / 加群页；打不开时复制群号并提示手动搜索。 */
     private void openQqGroup() {
-        Intent qqIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(UpdateChecker.QQ_GROUP_SCHEME));
-        qqIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        qqIntent.setPackage("com.tencent.mobileqq");
         try {
-            activity.startActivity(qqIntent);
-            return;
-        } catch (Throwable first) {
-            // 部分机型 / QQ 版本对指定包名有限制，去掉包名后再用同一 scheme 尝试一次
-            try {
-                Intent fallback = new Intent(Intent.ACTION_VIEW, Uri.parse(UpdateChecker.QQ_GROUP_SCHEME));
-                fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                activity.startActivity(fallback);
-                return;
-            } catch (Throwable second) {
-                copyText("QQ群号", UpdateChecker.QQ_GROUP);
-                new AlertDialog.Builder(activity)
-                        .setTitle("未检测到 QQ")
-                        .setMessage("已复制群号 " + UpdateChecker.QQ_GROUP
-                                + "，请打开 QQ 搜索该群号加入交流群。")
-                        .setPositiveButton("好", null)
-                        .show();
-            }
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(UpdateChecker.QQ_GROUP_URL));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            activity.startActivity(intent);
+        } catch (Throwable t) {
+            copyText("QQ群号", UpdateChecker.QQ_GROUP);
+            new AlertDialog.Builder(activity)
+                    .setTitle("无法打开 QQ 群链接")
+                    .setMessage("已复制群号 " + UpdateChecker.QQ_GROUP
+                            + "，请打开 QQ 搜索该群号加入交流群。")
+                    .setPositiveButton("好", null)
+                    .show();
         }
     }
 
@@ -942,7 +1060,7 @@ public class SettingsPage {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         box.setPadding(dp(22), dp(18), dp(22), dp(4));
-        box.setBackgroundColor(0xFFFFFFFF);
+        box.setBackgroundColor(C_LOG_BG);
 
         ImageView qrImage = new ImageView(activity);
         qrImage.setImageResource(R.drawable.donate_qr_code);
@@ -1029,12 +1147,12 @@ public class SettingsPage {
         }
 
         if (downloading) setStatusPill("下载中 " + downloadPercent + "%", C_PRIMARY, C_PRIMARY_TINT);
-        else if (ready) setStatusPill("待安装", C_GREEN, 0xFFE7F8EF);
+        else if (ready) setStatusPill("待安装", C_GREEN, C_STATUS_GREEN_BG);
         else if (checking) setStatusPill("检查中…", C_PRIMARY, C_PRIMARY_TINT);
-        else if (lastError.length() > 0) setStatusPill("检查失败", 0xFFD64545, 0xFFFDECEC);
-        else if (latestTag.length() == 0) setStatusPill("尚未检查", C_SUB, 0xFFF0F2F5);
-        else if (available) setStatusPill("发现新版本", C_WARN, 0xFFFFF4E5);
-        else setStatusPill("已是最新版本", C_GREEN, 0xFFE7F8EF);
+        else if (lastError.length() > 0) setStatusPill("检查失败", C_STATUS_ERR_TEXT, C_STATUS_ERR_BG);
+        else if (latestTag.length() == 0) setStatusPill("尚未检查", C_SUB, C_PILL_BG);
+        else if (available) setStatusPill("发现新版本", C_WARN, C_STATUS_WARN_BG);
+        else setStatusPill("已是最新版本", C_GREEN, C_STATUS_GREEN_BG);
 
         if (latestTag.length() == 0) {
             latestVersionTv.setText("最新发行版 · 尚未检查");
@@ -1056,7 +1174,9 @@ public class SettingsPage {
             if (lastError.length() > 0) meta.append(" · 最近一次检查失败");
             latestMetaTv.setText(meta.toString());
             String notes = UpdateChecker.cleanReleaseNotes(latestBody);
-            changelogTv.setText(notes.length() > 0 ? notes : "该版本暂无 Android 端更新内容");
+            if (notes.length() > 0) changelogTv.setText(notes);
+            else changelogTv.setText(safe(latestBody).trim().length() > 0
+                    ? "本次更新以修复与优化为主" : "暂无更新日志");
         }
 
         lastCheckTv.setText(fmtLastCheck(lastCheckTime));
@@ -1089,7 +1209,7 @@ public class SettingsPage {
                 downloadStatusBox.setVisibility(View.VISIBLE);
                 downloadProgressBar.setVisibility(View.GONE);
                 downloadStatusTv.setText("下载失败：" + downloadError);
-                downloadStatusTv.setTextColor(0xFFD64545);
+                downloadStatusTv.setTextColor(C_STATUS_ERR_TEXT);
             } else if (ready) {
                 downloadStatusBox.setVisibility(View.VISIBLE);
                 downloadProgressBar.setVisibility(View.VISIBLE);

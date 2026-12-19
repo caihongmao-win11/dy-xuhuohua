@@ -35,8 +35,11 @@ public class UpdateChecker {
     public static final String AUTHOR_URL = "https://github.com/caihongmao-win11";
     public static final String DOUYIN_URL = "https://v.douyin.com/VdndDerqsF4/";
     public static final String QQ_GROUP = "1138412014";
-    public static final String QQ_GROUP_SCHEME = "mqqapi://card/show_pslcard?src_type=internal&version=1&uin="
-            + QQ_GROUP + "&card_type=group&source=qrcode";
+    public static final String QQ_GROUP_URL = "https://qun.qq.com/universal-share/share?ac=1"
+            + "&authKey=apYFdSnUcjZoKBMAvMAv29hwzPUct7Bb5IVUFbUWInOwUsSoZxRK3JnRMatoORrI"
+            + "&busi_data=eyJncm91cENvZGUiOiIxMTM4NDEyMDE0IiwidG9rZW4iOiJhS3VMZ0hKQ0ZyV2h5WThNbDZvd3RqeE9JVzRzTDh1N2gwMTFiWE9wVldiemNLaG9VdUJwNVVDTmtsTktwOWs4IiwidWluIjoiNDAwNzQ2NTAifQ%3D%3D"
+            + "&data=dIKUX9TKnYhEz6owWgseuHkwgJ5bMs0VjYPh64gjFg4Wa1nkRi_wxulJDIidZvya98g0OI94CBVc-18MpR1Rgg"
+            + "&svctype=4&tempid=h5_group_info";
     public static final String GUIDE_URL = "https://github.com/" + REPO
             + "/blob/main/%E7%BB%AD%E7%81%AB%E8%8A%B1%E5%8A%A9%E6%89%8B-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.md";
     public static final String LICENSE_URL = "https://github.com/" + REPO + "/blob/main/LICENSE";
@@ -84,9 +87,9 @@ public class UpdateChecker {
     public static String currentVersionName(Context ctx) {
         try {
             PackageInfo info = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
-            return info.versionName == null ? "1.4" : info.versionName;
+            return info.versionName == null ? "1.5" : info.versionName;
         } catch (Throwable t) {
-            return "1.4";
+            return "1.5";
         }
     }
 
@@ -96,7 +99,7 @@ public class UpdateChecker {
             if (android.os.Build.VERSION.SDK_INT >= 28) return (int) info.getLongVersionCode();
             return info.versionCode;
         } catch (Throwable t) {
-            return 5;
+            return 6;
         }
     }
 
@@ -372,7 +375,7 @@ public class UpdateChecker {
         return s;
     }
 
-    /** 把 GitHub Release 的 Markdown 正文整理成适合手机阅读的纯文本（仅显示 Android 端与双端通用内容）。 */
+    /** 把 GitHub Release 的 Markdown 正文整理成适合手机阅读的纯文本（仅显示「### 新增」里的 Android 端与双端通用内容）。 */
     public static String cleanReleaseNotes(String body) {
         return ReleaseNotesFilter.filter(body, false);
     }

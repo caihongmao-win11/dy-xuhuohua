@@ -1,5 +1,54 @@
 # 更新日志
 
+## v1.5 — 2026-12-19
+
+### 双端深色模式与新外观
+
+- Android / Windows 双端新增深色模式，并在设置中提供「跟随系统 / 浅色 / 深色」三种主题切换
+- Android 新增 `UiTheme.java` 统一调色板，首页、设置页、登录页、任务页、液态玻璃导航栏与系统栏图标均适配深色；选择主题后自动重建页面并回到设置页
+- Windows 新增 `Theme.Apply` 双主题调色板（读取系统 `AppsUseLightTheme`），设置侧栏新增「外观」卡片，选择后重建界面并保留日志与登录状态；主窗体标题栏同步深色
+- 双端应用图标改为圆角渐变底 + 火苗设计（Android 5 档 mipmap，Windows 多尺寸 `app.ico`）
+- Android 简介卡片与 Windows「说明与关于」中的火苗改用透明 PNG（`ic_flame.png` / `flame.png`），深色模式下不再出现白色方块底
+
+### Android 液态玻璃导航栏（原生 View 自研）
+
+- 新增 `LiquidGlassNavView.java`：原生 View 自研液态玻璃胶囊底栏、背景采样与盒式模糊、Android 13+ AGSL RuntimeShader 折射与色散（低版本与异常时自动回退磨砂玻璃）、液滴指示器弹簧滑动回弹、按压形变与边缘高光、手势拖拽切换、红点提示
+- 底部导航改为覆盖式 `FrameLayout`，主界面内容与保存按钮自动避让手势导航安全区；深色模式下玻璃、指示器与图标配色同步适配
+- 设置页「外观与导航」新增「液态玻璃导航栏」开关（默认开启），关闭后回退 HyperOS / MIUIX 样式底栏
+
+### Windows 后台常驻、托盘与原生通知
+
+- 新增 `StartupManager.cs`：通过当前用户注册表 `Run` 写入开机自启动（`--minimized` 启动时静默进入托盘），设置「开机自动启动」默认开启
+- 支持关闭窗口 / 最小化到系统托盘后台常驻（设置「关闭 / 最小化到托盘」默认开启），右键托盘菜单可打开主界面、立即执行一次或彻底退出
+- 新增 `ShowNativeNotification`：任务开始、约每 25% 进度、完成、失败、手动停止均弹出 Windows 原生系统通知
+- 修复任务结束或停止时托盘状态与通知不一致的问题
+
+### Android 开机自启动与后台定时可靠性
+
+- 重构 `AlarmScheduler`：精确闹钟不可用时自动回退普通闹钟；由闹钟触发时立即预排次日，避免延迟或漏排
+- `BootReceiver` 扩展监听开机、快速开机、应用更新、时间 / 时区变化与精确闹钟权限状态变化，自动恢复下一次定时
+- `AlarmReceiver` 与 `WebTaskActivity` 完善悬浮窗权限校验、跳过原因日志、WakeLock 与任务被中断后的自动顺延
+- 通知权限状态实时展示，引导用户到系统设置开启
+
+### 更新日志只显示「新增」并按平台过滤
+
+- 双端 `ReleaseNotesFilter` 改为先解析 Markdown 结构，仅截取 `### 新增` 分节，再按 Android / Windows 过滤平台条目；没有新增条目时显示「本次更新以修复与优化为主」
+- GitHub Release 仍保留完整四段内容，客户端只展示与本次更新相关的新增内容
+
+### 官网与文档同步
+
+- README、官网、使用说明与 Windows README 改为面向普通用户的软件介绍，弱化技术架构描述，突出核心差异：在抖音网页版中模拟真人点击、输入和发送，不直接调用发消息接口，保留官方登录与风控链路，相对降低风控风险但不承诺不封号
+- README 核心亮点与官网核心功能区移除 QQ 交流群入口，仅在 README / 官网顶部展示 QQ 群 `1138412014`
+- README、官网与使用说明同步 v1.5 新功能（双端深色模式、圆角图标、透明火苗、液态玻璃导航栏、Windows 托盘常驻与通知、Android 后台定时、更新日志过滤）
+- 官网版本说明、下载按钮、版本规格更新为 v1.5（Android `versionCode 6` / `versionName 1.5`、Windows v1.5）
+- Android / Windows 设置页与官网顶部 QQ 交流群入口统一替换为 QQ 群 universal-share 邀请链接，解决部分场景下旧 `mqqapi` 链接无法跳转的问题
+
+### 版本号升级
+
+- Android：`versionCode 6` / `versionName 1.5`，APK 输出 `dy-xuhuohua-v1.5.apk`
+- Windows：`1.5` / `1.5.0.0`，单文件产物 `dy-xuhuohua-v1.5-windows-x64.exe`
+- 同一 GitHub 仓库、同一 tag 与 Release 同步上传 Android APK 与 Windows 安装包
+
 ## v1.4 — 2026-12-19
 
 ### 双端新增退出登录 / 更换账号
@@ -26,6 +75,7 @@
 - 更新日志按平台过滤：Android 新增 `ReleaseNotesFilter.java`、Windows 新增 `ReleaseNotesFilter.cs`，Android 端只显示 Android 相关与双端通用内容，Windows 端只显示 Windows 相关与双端通用内容，自动隐藏另一平台的条目、安装包与空章节；兼容「Android 端 / Windows 端」独立分节与混合条目两种 Release 写法
 - Windows 更新日志移除 800 字截断，过滤后完整显示本平台内容
 - 官网更新至 v1.4：版本说明、功能卡片、下载按钮、版本规格（`versionCode 5`）与 Android / Windows 双端退出登录、Windows 新 UI 介绍
+- 项目开源协议由 MIT License 调整为 GNU GPL v3.0，README、官网、使用说明与 Android 关于页同步更新
 - README、使用说明、Windows README 与 CHANGELOG 同步更新 v1.4 功能与操作步骤
 
 ### 版本号升级

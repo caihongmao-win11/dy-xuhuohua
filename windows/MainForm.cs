@@ -4,6 +4,7 @@ using System.Drawing.Drawing2D;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Windows.Forms;
@@ -14,15 +15,14 @@ namespace DyXuhuohua.Windows;
 
 public sealed class MainForm : Form
 {
-    private const string AppVersion = "1.4";
+    private const string AppVersion = "1.5";
     private const string Repo = "caihongmao-win11/dy-xuhuohua";
     private const string ReleasesUrl = "https://github.com/" + Repo + "/releases/latest";
     private const string SiteUrl = "https://caihongmao-win11.github.io/dy-xuhuohua/";
     private const string AuthorName = "彩虹猫-win11";
     private const string ChatUrl = "https://www.douyin.com/chat";
     private const string QqGroup = "1138412014";
-    private const string QqScheme = "mqqapi://card/show_pslcard?src_type=internal&version=1&uin="
-        + QqGroup + "&card_type=group&source=qrcode";
+    private const string QqUrl = "https://qun.qq.com/universal-share/share?ac=1&authKey=apYFdSnUcjZoKBMAvMAv29hwzPUct7Bb5IVUFbUWInOwUsSoZxRK3JnRMatoORrI&busi_data=eyJncm91cENvZGUiOiIxMTM4NDEyMDE0IiwidG9rZW4iOiJhS3VMZ0hKQ0ZyV2h5WThNbDZvd3RqeE9JVzRzTDh1N2gwMTFiWE9wVldiemNLaG9VdUJwNVVDTmtsTktwOWs4IiwidWluIjoiNDAwNzQ2NTAifQ%3D%3D&data=dIKUX9TKnYhEz6owWgseuHkwgJ5bMs0VjYPh64gjFg4Wa1nkRi_wxulJDIidZvya98g0OI94CBVc-18MpR1Rgg&svctype=4&tempid=h5_group_info";
 
     private const string DefaultMessages =
         "今天也来续个火花🔥\n打卡～\n别忘了我们的火花🔥\n在忙啥呢\n滴，今日份续火花";
@@ -64,6 +64,10 @@ public sealed class MainForm : Form
     private NumericUpDown minuteNum;
     private NumericUpDown jitterNum;
     private ToggleSwitch autoToggle;
+    private ToggleSwitch autoStartToggle;
+    private ToggleSwitch trayToggle;
+    private NotifyIcon trayIcon;
+    private ContextMenuStrip trayMenu;
     private Label accountStatusLabel;
     private Panel accountDot;
     private UiButton btnLogout;
@@ -79,24 +83,138 @@ public sealed class MainForm : Form
     private bool currentTaskScheduled = false;
     private bool updating = false;
     private DateTime nextRun = DateTime.MinValue;
+    private bool allowExit = false;
+    private bool startMinimized = false;
+    private bool trayHintShown = false;
+    private int lastProgressNotifyBucket = -1;
+    private DateTime lastProgressNotifyAt = DateTime.MinValue;
 
-    public MainForm()
+    public MainForm(bool startMinimized = false)
     {
+        this.startMinimized = startMinimized;
         settings = AppSettings.Load();
+        Theme.Apply(settings.ThemeMode);
         sparkJs = LoadEmbeddedText("spark_web.js");
         InitializeWindow();
         BuildUi();
         ApplySettingsToUi();
+        InitTrayIcon();
+        StartupManager.Apply(settings.AutoStart);
 
         scheduleTimer.Tick += async (_, _) => await OnScheduleTickAsync();
         scheduleTimer.Start();
 
-        FormClosing += (_, _) =>
+        Resize += (_, _) =>
         {
-            SaveUiToSettings();
-            settings.Save();
-            timerStopSafe();
+            if (WindowState == FormWindowState.Minimized && ShouldMinimizeToTray())
+            {
+                try { BeginInvoke(new Action(HideToTray)); } catch { }
+            }
         };
+
+        FormClosing += (_, e) =>
+        {
+            if (e.CloseReason == CloseReason.UserClosing && ShouldMinimizeToTray() && !allowExit)
+            {
+                e.Cancel = true;
+                HideToTray();
+                return;
+            }
+            SaveAndApplySettings();
+            timerStopSafe();
+            try { if (trayIcon != null) trayIcon.Visible = false; } catch { }
+        };
+        FormClosed += (_, _) =>
+        {
+            try { trayIcon?.Dispose(); } catch { }
+            try { trayMenu?.Dispose(); } catch { }
+        };
+    }
+
+    private bool ShouldMinimizeToTray()
+    {
+        if (trayToggle != null) return trayToggle.Checked;
+        return settings.MinimizeToTray;
+    }
+
+    private void InitTrayIcon()
+    {
+        trayMenu = new ContextMenuStrip();
+        trayMenu.Items.Add("打开主界面", null, (_, _) => RestoreFromTray());
+        trayMenu.Items.Add("立即执行一次", null, async (_, _) =>
+        {
+            RestoreFromTray();
+            await StartTaskAsync(false);
+        });
+        trayMenu.Items.Add(new ToolStripSeparator());
+        trayMenu.Items.Add("退出", null, (_, _) => ExitApplication());
+        trayIcon = new NotifyIcon
+        {
+            Icon = Icon ?? SystemIcons.Application,
+            Text = "续火花助手 v" + AppVersion,
+            ContextMenuStrip = trayMenu,
+            Visible = true
+        };
+        trayIcon.DoubleClick += (_, _) => RestoreFromTray();
+        trayIcon.BalloonTipClicked += (_, _) => RestoreFromTray();
+    }
+
+    private void HideToTray()
+    {
+        if (IsDisposed) return;
+        SaveAndApplySettings();
+        if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+        ShowInTaskbar = false;
+        Hide();
+        if (!trayHintShown)
+        {
+            trayHintShown = true;
+            ShowNativeNotification("已在后台运行",
+                "窗口已收起到系统托盘，每日定时任务会继续按时执行。", ToolTipIcon.Info);
+        }
+    }
+
+    private void RestoreFromTray()
+    {
+        if (IsDisposed) return;
+        Opacity = 1d;
+        ShowInTaskbar = true;
+        if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+        Show();
+        Activate();
+        BringToFront();
+    }
+
+    private void ExitApplication()
+    {
+        allowExit = true;
+        try { if (trayIcon != null) trayIcon.Visible = false; } catch { }
+        Close();
+    }
+
+    private void ShowNativeNotification(string title, string text, ToolTipIcon icon = ToolTipIcon.Info)
+    {
+        if (InvokeRequired)
+        {
+            try { BeginInvoke(new Action<string, string, ToolTipIcon>(ShowNativeNotification), title, text, icon); } catch { }
+            return;
+        }
+        if (trayIcon == null || !trayIcon.Visible) return;
+        try
+        {
+            trayIcon.BalloonTipTitle = "续火花助手 · " + title;
+            trayIcon.BalloonTipText = string.IsNullOrWhiteSpace(text) ? title : text.Trim();
+            trayIcon.BalloonTipIcon = icon;
+            trayIcon.ShowBalloonTip(5000);
+        }
+        catch { }
+    }
+
+    private void SaveAndApplySettings()
+    {
+        SaveUiToSettings();
+        settings.Save();
+        StartupManager.Apply(settings.AutoStart);
     }
 
     private static string LoadEmbeddedText(string name)
@@ -116,6 +234,12 @@ public sealed class MainForm : Form
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Theme.Bg;
         Font = Theme.UiFont(9F);
+        if (startMinimized)
+        {
+            ShowInTaskbar = false;
+            WindowState = FormWindowState.Minimized;
+            Opacity = 0d;
+        }
         try
         {
             using Stream iconStream = Assembly.GetExecutingAssembly().GetManifestResourceStream("app.ico");
@@ -203,7 +327,7 @@ public sealed class MainForm : Form
         {
             Dock = DockStyle.Top,
             Height = 68,
-            BackColor = Color.White,
+            BackColor = Theme.Card,
             Padding = new Padding(18, 0, 18, 0)
         };
         Panel toolbarBorder = new()
@@ -217,7 +341,7 @@ public sealed class MainForm : Form
             Dock = DockStyle.Fill,
             ColumnCount = 6,
             RowCount = 1,
-            BackColor = Color.White,
+            BackColor = Theme.Card,
             Margin = new Padding(0),
             Padding = new Padding(0)
         };
@@ -225,14 +349,14 @@ public sealed class MainForm : Form
         toolbarGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         for (int i = 0; i < 5; i++) toolbarGrid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
 
-        Panel titlePanel = new() { Dock = DockStyle.Fill, BackColor = Color.White, Margin = new Padding(0) };
+        Panel titlePanel = new() { Dock = DockStyle.Fill, BackColor = Theme.Card, Margin = new Padding(0) };
         Label appTitle = new()
         {
             Text = "续火花助手",
             AutoSize = true,
             Font = Theme.UiFont(14F, FontStyle.Bold),
             ForeColor = Theme.Text,
-            BackColor = Color.White,
+            BackColor = Theme.Card,
             Location = new Point(0, 10),
             UseMnemonic = false
         };
@@ -247,7 +371,7 @@ public sealed class MainForm : Form
             AutoSize = true,
             Font = Theme.UiFont(8.5F),
             ForeColor = Theme.Sub,
-            BackColor = Color.White,
+            BackColor = Theme.Card,
             Location = new Point(0, 39),
             UseMnemonic = false
         };
@@ -293,7 +417,7 @@ public sealed class MainForm : Form
             Panel1MinSize = 560,
             Panel2MinSize = 410,
             SplitterWidth = 1,
-            BackColor = Color.FromArgb(234, 237, 242)
+            BackColor = Theme.Splitter
         };
         splitContainer.Panel1.BackColor = Theme.Bg;
         splitContainer.Panel2.BackColor = Theme.Bg;
@@ -309,8 +433,8 @@ public sealed class MainForm : Form
             Dock = DockStyle.Fill,
             CornerRadius = 16,
             BorderWidth = 1,
-            BorderColor = Color.FromArgb(228, 232, 240),
-            BackColor = Color.White,
+            BorderColor = Theme.CardBorder,
+            BackColor = Theme.Card,
             Padding = new Padding(5)
         };
         webView = new WebView2 { Dock = DockStyle.Fill };
@@ -318,7 +442,7 @@ public sealed class MainForm : Form
         {
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleCenter,
-            BackColor = Color.White,
+            BackColor = Theme.Card,
             ForeColor = Theme.Sub,
             Font = Theme.UiFont(9.5F),
             Text = "正在初始化内嵌浏览器（Microsoft Edge WebView2）…"
@@ -379,7 +503,7 @@ public sealed class MainForm : Form
             Margin = new Padding(0),
             UseMnemonic = false
         };
-        TagBadge heroTag = new("Windows 版 v" + AppVersion, Color.White, Theme.Primary)
+        TagBadge heroTag = new("Windows 版 v" + AppVersion, Theme.Card, Theme.Primary)
         {
             Anchor = AnchorStyles.Right,
             Margin = new Padding(6, 3, 0, 3)
@@ -404,7 +528,7 @@ public sealed class MainForm : Form
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleLeft,
             Font = Theme.UiFont(8.2F),
-            ForeColor = Color.FromArgb(86, 124, 190),
+            ForeColor = Theme.HeroAccent,
             BackColor = Theme.HeroFill,
             Margin = new Padding(0),
             UseMnemonic = false
@@ -593,6 +717,58 @@ public sealed class MainForm : Form
         setCard.Controls.Add(setGrid);
         AddRight(setCard, 284);
 
+        // 后台运行与通知卡片
+        CardPanel backgroundCard = MakeCard(172);
+        TableLayoutPanel backgroundGrid = Ui.Table(1, Theme.Card, 5);
+        SetRows(backgroundGrid, 24F, 8F, 44F, 12F, 44F);
+        backgroundGrid.Controls.Add(Ui.Header("后台运行与通知", "关窗不退出 · 到点照常执行", Theme.Card), 0, 0);
+        backgroundGrid.Controls.Add(new Panel { BackColor = Theme.Card }, 0, 1);
+
+        TableLayoutPanel autoStartRow = Ui.Table(2, Theme.Card);
+        SetCols(autoStartRow, (SizeType.Percent, 100F), (SizeType.AutoSize, 0F));
+        autoStartRow.Controls.Add(Ui.Stack("开机自动启动", "登录 Windows 后自动在托盘运行", Theme.Card), 0, 0);
+        autoStartToggle = new ToggleSwitch { Anchor = AnchorStyles.Right, Margin = new Padding(0, 0, 2, 0) };
+        autoStartRow.Controls.Add(autoStartToggle, 1, 0);
+        backgroundGrid.Controls.Add(autoStartRow, 0, 2);
+
+        TableLayoutPanel trayRow = Ui.Table(2, Theme.Card);
+        SetCols(trayRow, (SizeType.Percent, 100F), (SizeType.AutoSize, 0F));
+        trayRow.Controls.Add(Ui.Stack("关闭 / 最小化到托盘", "后台常驻，定时任务不中断", Theme.Card), 0, 0);
+        trayToggle = new ToggleSwitch { Anchor = AnchorStyles.Right, Margin = new Padding(0, 0, 2, 0) };
+        trayRow.Controls.Add(trayToggle, 1, 0);
+        backgroundGrid.Controls.Add(trayRow, 0, 4);
+        backgroundCard.Controls.Add(backgroundGrid);
+        AddRight(backgroundCard, 172);
+
+        // 外观（主题模式）
+        CardPanel themeCard = MakeCard(104);
+        TableLayoutPanel themeGrid = Ui.Table(1, Theme.Card, 3);
+        SetRows(themeGrid, 24F, 8F, 38F);
+        themeGrid.Controls.Add(Ui.Header("外观", "跟随系统 / 浅色 / 深色", Theme.Card), 0, 0);
+        themeGrid.Controls.Add(new Panel { BackColor = Theme.Card }, 0, 1);
+        TableLayoutPanel themeRow = Ui.Table(3, Theme.Card);
+        (string key, string label)[] themeModes =
+        {
+            ("system", "跟随系统"),
+            ("light", "浅色"),
+            ("dark", "深色")
+        };
+        for (int i = 0; i < themeModes.Length; i++)
+        {
+            string key = themeModes[i].key;
+            bool selected = string.Equals(Theme.Mode, key, StringComparison.OrdinalIgnoreCase);
+            UiButton themeBtn = Ui.Button(themeModes[i].label,
+                selected ? UiButtonStyle.Primary : UiButtonStyle.Secondary, 34);
+            themeBtn.Dock = DockStyle.Fill;
+            themeBtn.CornerRadius = 12;
+            themeBtn.Margin = new Padding(0, 0, i < themeModes.Length - 1 ? 6 : 0, 0);
+            themeBtn.Click += (_, _) => SelectThemeMode(key);
+            themeRow.Controls.Add(themeBtn, i, 0);
+        }
+        themeGrid.Controls.Add(themeRow, 0, 2);
+        themeCard.Controls.Add(themeGrid);
+        AddRight(themeCard, 104);
+
         // AI 文案卡片
         CardPanel aiCard = MakeCard(212);
         TableLayoutPanel aiGrid = Ui.Table(1, Theme.Card, 7);
@@ -677,8 +853,7 @@ public sealed class MainForm : Form
         btnSave.Margin = new Padding(0, 0, 5, 0);
         btnSave.Click += (_, _) =>
         {
-            SaveUiToSettings();
-            settings.Save();
+            SaveAndApplySettings();
             if (autoToggle.Checked) ComputeNextRun();
             statusLabel.Text = "设置已保存";
             AppendLog("设置已保存到本机");
@@ -720,7 +895,7 @@ public sealed class MainForm : Form
             Dock = DockStyle.Fill,
             CornerRadius = 12,
             BorderWidth = 1,
-            BorderColor = Color.FromArgb(234, 239, 247),
+            BorderColor = Theme.CardBorder,
             BackColor = Theme.LogBg,
             Padding = new Padding(10, 8, 6, 8),
             Margin = new Padding(0)
@@ -732,7 +907,7 @@ public sealed class MainForm : Form
             ScrollBars = ScrollBars.Vertical,
             BorderStyle = BorderStyle.None,
             BackColor = Theme.LogBg,
-            ForeColor = Color.FromArgb(75, 85, 99),
+            ForeColor = Theme.LogText,
             Font = new Font("Consolas", 8.5F),
             Dock = DockStyle.Fill
         };
@@ -770,6 +945,7 @@ public sealed class MainForm : Form
     protected override void OnShown(EventArgs e)
     {
         base.OnShown(e);
+        ApplyTitleBarTheme();
         try
         {
             if (splitContainer != null && splitContainer.Width > 1000)
@@ -779,6 +955,104 @@ public sealed class MainForm : Form
         catch { }
         UpdateSidebarWidth();
         _ = InitWebViewAsync();
+        if (startMinimized)
+        {
+            startMinimized = false;
+            try { BeginInvoke(new Action(HideToTray)); } catch { }
+        }
+        else
+        {
+            Opacity = 1d;
+        }
+    }
+
+    private void SelectThemeMode(string mode)
+    {
+        mode = Theme.NormalizeMode(mode);
+        if (string.Equals(settings.ThemeMode ?? "system", mode, StringComparison.OrdinalIgnoreCase)) return;
+        if (taskRunning)
+        {
+            if (statusLabel != null) statusLabel.Text = "任务进行中，结束后再切换主题";
+            AppendLog("任务进行中，暂不能切换主题，请在任务结束后重试");
+            return;
+        }
+        SaveUiToSettings();
+        settings.ThemeMode = mode;
+        settings.Save();
+        RebuildUiForTheme();
+    }
+
+    /// <summary>按新主题重建整个主界面（保留设置与日志，重新初始化内嵌浏览器）。</summary>
+    private void RebuildUiForTheme()
+    {
+        Theme.Apply(settings.ThemeMode);
+        string oldLog = logBox != null && !logBox.IsDisposed ? logBox.Text : "";
+        webReady = false;
+        SuspendLayout();
+        try
+        {
+            Control[] olds = Controls.Cast<Control>().ToArray();
+            Controls.Clear();
+            foreach (Control c in olds)
+            {
+                try { c.Dispose(); } catch { }
+            }
+            webView = null;
+            BackColor = Theme.Bg;
+            BuildUi();
+            ApplySettingsToUi();
+            if (splitContainer != null && splitContainer.Width > 1000)
+            {
+                try
+                {
+                    splitContainer.SplitterDistance = Math.Max(splitContainer.Panel1MinSize,
+                        splitContainer.Width - 448);
+                }
+                catch { }
+            }
+            UpdateSidebarWidth();
+            if (logBox != null) logBox.Text = oldLog;
+        }
+        finally
+        {
+            ResumeLayout(true);
+        }
+        ApplyTitleBarTheme();
+        string label = settings.ThemeMode == "dark" ? "深色" : settings.ThemeMode == "light" ? "浅色" : "跟随系统";
+        AppendLog("已切换为「" + label + "」主题" + (settings.ThemeMode == "system" ? (Theme.IsDark ? "（当前深色）" : "（当前浅色）") : ""));
+        _ = InitWebViewAsync();
+    }
+
+    private void ApplyTitleBarTheme()
+    {
+        try
+        {
+            if (!IsHandleCreated) return;
+            int value = Theme.IsDark ? 1 : 0;
+            // DWMWA_USE_IMMERSIVE_DARK_MODE：Win10 2004+ 为 20，旧版本尝试 19
+            if (DwmSetWindowAttribute(Handle, 20, ref value, sizeof(int)) != 0)
+                DwmSetWindowAttribute(Handle, 19, ref value, sizeof(int));
+        }
+        catch { }
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+    private static Image LoadEmbeddedImage(string name)
+    {
+        using Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream(name);
+        if (s == null) return null;
+        using MemoryStream ms = new();
+        s.CopyTo(ms);
+        using MemoryStream imgStream = new(ms.ToArray());
+        return Image.FromStream(imgStream);
+    }
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        ApplyTitleBarTheme();
     }
 
     private async Task InitWebViewAsync()
@@ -956,6 +1230,15 @@ public sealed class MainForm : Form
                     progressBar.Value = Math.Clamp(pct, 0, 100);
                     statusLabel.Text = "正在执行 " + progressBar.Value + "%"
                         + (msg.Length > 0 ? " · " + msg : "");
+                    int v = progressBar.Value;
+                    int bucket = v >= 100 ? 4 : v / 25;
+                    if (v > 0 && bucket != lastProgressNotifyBucket)
+                    {
+                        lastProgressNotifyBucket = bucket;
+                        lastProgressNotifyAt = DateTime.Now;
+                        ShowNativeNotification("任务进度 " + v + "%",
+                            msg.Length > 0 ? msg : "正在处理中…", ToolTipIcon.Info);
+                    }
                 }
             }
             else if (type == "done")
@@ -1005,6 +1288,8 @@ public sealed class MainForm : Form
         minuteNum.Value = Math.Clamp(settings.Minute, 0, 59);
         jitterNum.Value = Math.Clamp(settings.JitterMinutes, 0, 180);
         autoToggle.Checked = settings.AutoEnabled;
+        if (autoStartToggle != null) autoStartToggle.Checked = settings.AutoStart;
+        if (trayToggle != null) trayToggle.Checked = settings.MinimizeToTray;
         if (autoToggle.Checked) ComputeNextRun();
         if (!string.IsNullOrWhiteSpace(settings.LastResult))
         {
@@ -1023,6 +1308,8 @@ public sealed class MainForm : Form
         settings.Hour = (int)hourNum.Value;
         settings.Minute = (int)minuteNum.Value;
         settings.JitterMinutes = (int)jitterNum.Value;
+        if (autoStartToggle != null) settings.AutoStart = autoStartToggle.Checked;
+        if (trayToggle != null) settings.MinimizeToTray = trayToggle.Checked;
     }
 
     private void ComputeNextRun()
@@ -1068,9 +1355,13 @@ public sealed class MainForm : Form
         settings.Save();
         currentTaskScheduled = scheduled;
         taskRunning = true;
+        lastProgressNotifyBucket = -1;
         SetTaskButtons();
         progressBar.Value = 0;
         statusLabel.Text = "正在准备文案并注入自动化脚本…";
+        ShowNativeNotification("任务开始",
+            scheduled ? "每日定时任务已启动，正在准备发送…" : "手动任务已启动，正在准备发送…",
+            ToolTipIcon.Info);
 
         string message = await PickMessageAsync();
         int expected = (int)friendCountNum.Value;
@@ -1092,6 +1383,7 @@ public sealed class MainForm : Form
             SetTaskButtons();
             statusLabel.Text = "任务启动失败";
             AppendLog("注入脚本失败：" + ex.Message);
+            ShowNativeNotification("续火花失败", "任务启动失败：" + ex.Message, ToolTipIcon.Error);
         }
     }
 
@@ -1177,6 +1469,7 @@ public sealed class MainForm : Form
         progressBar.Value = 0;
         statusLabel.Text = reason;
         AppendLog(reason);
+        ShowNativeNotification("任务已停止", reason, ToolTipIcon.Warning);
         try
         {
             if (webReady) webView.CoreWebView2.Navigate(ChatUrl);
@@ -1198,6 +1491,8 @@ public sealed class MainForm : Form
         settings.LastResult = (success ? "成功 · " : "失败 · ") + safeMsg;
         settings.LastResultTime = DateTime.Now.ToString("M月d日 HH:mm");
         settings.Save();
+        ShowNativeNotification(success ? "续火花完成" : "续火花失败", safeMsg,
+            success ? ToolTipIcon.Info : ToolTipIcon.Error);
         if (!currentTaskScheduled)
         {
             MessageBox.Show(this, safeMsg, success ? "续火花成功" : "续火花失败",
@@ -1353,9 +1648,9 @@ public sealed class MainForm : Form
 
     private static string CleanMarkdownForDialog(string body)
     {
-        // 只保留 Windows 端与双端通用内容，并按纯文本格式化；不再在 800 字处截断。
+        // 客户端仅展示 Release 的「### 新增」分节，并只保留 Windows 端与双端通用内容。
         string result = ReleaseNotesFilter.Filter(body);
-        if (result.Length == 0) return "该版本暂无 Windows 端更新内容";
+        if (result.Length == 0) return "本次更新以修复与优化为主";
         return result.Length > 2400 ? result.Substring(0, 2400) + "…" : result;
     }
 
@@ -1412,13 +1707,13 @@ public sealed class MainForm : Form
     {
         try
         {
-            Process.Start(new ProcessStartInfo(QqScheme) { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(QqUrl) { UseShellExecute = true });
         }
         catch
         {
             try { Clipboard.SetText(QqGroup); } catch { }
             MessageBox.Show(this,
-                "未检测到 QQ。\n\n已复制群号 " + QqGroup + "，请打开 QQ 搜索该群号加入交流群。",
+                "无法打开 QQ 群链接。\n\n已复制群号 " + QqGroup + "，请打开 QQ 搜索该群号加入交流群。",
                 "QQ 交流群", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }
@@ -1450,7 +1745,7 @@ public sealed class MainForm : Form
         };
         Label name = Ui.Label("续火花助手", 15F, Theme.Text, true, Theme.HeroFill);
         name.Location = new Point(18, 15);
-        TagBadge ver = new("Windows 版 v" + AppVersion, Color.White, Theme.Primary)
+        TagBadge ver = new("Windows 版 v" + AppVersion, Theme.Card, Theme.Primary)
         {
             Location = new Point(126, 17)
         };
@@ -1460,7 +1755,7 @@ public sealed class MainForm : Form
         {
             Text = "在 Windows 上通过内嵌 Edge 浏览器登录抖音网页版，本地自动续火花。",
             AutoSize = false,
-            Size = new Size(398, 34),
+            Size = new Size(326, 34),
             Font = Theme.UiFont(8.8F),
             ForeColor = Theme.Sub,
             BackColor = Theme.HeroFill,
@@ -1471,6 +1766,26 @@ public sealed class MainForm : Form
         hero.Controls.Add(ver);
         hero.Controls.Add(slogan);
         hero.Controls.Add(desc);
+        try
+        {
+            Image flame = LoadEmbeddedImage("flame.png");
+            if (flame != null)
+            {
+                PictureBox logo = new()
+                {
+                    Image = flame,
+                    SizeMode = PictureBoxSizeMode.Zoom,
+                    BackColor = Theme.HeroFill,
+                    Location = new Point(350, 20),
+                    Size = new Size(64, 64),
+                    TabStop = false
+                };
+                logo.Disposed += (_, _) => flame.Dispose();
+                hero.Controls.Add(logo);
+                logo.BringToFront();
+            }
+        }
+        catch { }
 
         CardPanel body = new()
         {
@@ -1487,20 +1802,20 @@ public sealed class MainForm : Form
             Dock = DockStyle.Fill,
             AutoSize = false,
             Font = Theme.UiFont(8.8F),
-            ForeColor = Color.FromArgb(75, 85, 99),
+            ForeColor = Theme.LogText,
             BackColor = Theme.Card,
             UseMnemonic = false,
             Text = "版本：v" + AppVersion + "（Android 与 Windows 同版本同步发布）\r\n\r\n"
                  + "主要功能\r\n"
-                 + "• 本地识别一对一火花好友并自动发送问候，自动跳过群聊\r\n"
-                 + "• 多条本地文案轮换，可选 AI 文案（OpenAI / DeepSeek 兼容接口）\r\n"
-                 + "• 每日定时发送 + 随机延迟\r\n"
-                 + "• 应用内检查更新并下载 Windows 新版\r\n"
-                 + "• 退出登录 / 更换抖音账号\r\n"
+                 + "• 在内置抖音网页版中模拟真人点击、输入和发送，不直接调用发消息接口，保留官方登录与风控链路\r\n"
+                 + "• 自动识别一对一火花好友、跳过群聊，本地文案与 AI 文案均可选\r\n"
+                 + "• 每日定时自动发送 + 随机延迟；支持开机自启动、最小化到托盘后后台常驻，并显示系统通知（开始 / 进度 / 完成 / 失败）\r\n"
+                 + "• 支持跟随系统 / 浅色 / 深色主题，圆角应用图标与透明火苗标识\r\n"
+                 + "• 应用内检查更新并下载 Windows 新版；支持退出登录 / 更换账号\r\n"
                  + "• 官网、QQ 交流群（" + QqGroup + "）、赞赏码入口\r\n\r\n"
                  + "隐私与声明\r\n"
-                 + "登录状态、设置与 API Key 仅保存在本机，不收集、不上传用户数据。\r\n\r\n"
-                 + "本工具为个人学习与开源项目，与抖音、字节跳动及其关联公司无关；自动化操作第三方平台可能带来账号风控等风险。"
+                 + "登录状态、设置与 API Key 仅保存在本机，不收集、不上传用户数据。\r\n"
+                 + "本工具为个人学习与开源项目，与抖音、字节跳动及其关联公司无关；模拟网页操作相对降低风控风险，但不承诺不会被封号，请自行评估并遵守平台规则。"
         };
         body.Controls.Add(bodyText);
 
@@ -1538,7 +1853,7 @@ public sealed class MainForm : Form
                 FormBorderStyle = FormBorderStyle.FixedDialog,
                 MaximizeBox = false,
                 MinimizeBox = false,
-                BackColor = Color.White,
+                BackColor = Theme.Card,
                 ClientSize = new Size(380, 470),
                 Font = Theme.UiFont(9F)
             };
@@ -1547,6 +1862,7 @@ public sealed class MainForm : Form
                 Dock = DockStyle.Fill,
                 SizeMode = PictureBoxSizeMode.Zoom,
                 Image = img,
+                BackColor = Theme.Card,
                 Padding = new Padding(20)
             };
             Label tip = new()
@@ -1554,6 +1870,7 @@ public sealed class MainForm : Form
                 Text = "打开对应 App 扫一扫，赞赏完全自愿",
                 Dock = DockStyle.Bottom,
                 Height = 44,
+                BackColor = Theme.Card,
                 TextAlign = ContentAlignment.MiddleCenter,
                 ForeColor = Theme.Sub
             };

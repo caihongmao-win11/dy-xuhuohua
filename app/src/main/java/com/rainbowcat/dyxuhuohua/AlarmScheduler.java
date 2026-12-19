@@ -12,6 +12,7 @@ import java.util.Random;
 
 /**
  * 负责计算下一次触发时间并注册 AlarmManager 定时。
+ * 触发时会先预排下一次，开机 / 更新时间 / 时区或精确闹钟权限变化后也会重新注册。
  */
 public class AlarmScheduler {
 
@@ -29,6 +30,8 @@ public class AlarmScheduler {
     public static final String KEY_API_URL = "api_url";
     public static final String KEY_API_MODEL = "api_model";
     public static final String KEY_FRIEND_COUNT = "friend_count";
+    public static final String KEY_GLASS_NAV = "glass_nav_enabled";
+    public static final String KEY_THEME_MODE = "theme_mode";
 
     public static final String DEFAULT_MESSAGES = "今天也来续个火花🔥\n打卡～\n别忘了我们的火花🔥\n在忙啥呢\n滴，今日份续火花";
     public static final String DEFAULT_API_URL = "https://api.deepseek.com/chat/completions";
@@ -69,6 +72,11 @@ public class AlarmScheduler {
         }
         long now = System.currentTimeMillis();
         long triggerAt = computeNextTrigger(sp, now);
+        applyAlarm(ctx, triggerAt);
+    }
+
+    private static void applyAlarm(Context ctx, long triggerAt) {
+        SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         sp.edit().putLong(KEY_NEXT, triggerAt).apply();
 
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
@@ -94,7 +102,11 @@ public class AlarmScheduler {
             }
         } catch (Throwable t) {
             try {
-                am.set(AlarmManager.RTC_WAKEUP, triggerAt, realPi);
+                if (Build.VERSION.SDK_INT >= 23) {
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, realPi);
+                } else {
+                    am.set(AlarmManager.RTC_WAKEUP, triggerAt, realPi);
+                }
             } catch (Throwable ignored) {}
         }
     }
@@ -123,12 +135,19 @@ public class AlarmScheduler {
         } catch (Throwable ignored) {}
     }
 
+    /** 闹钟刚触发时立刻预排下一天，避免任务页异常、权限缺失或跳过时定时链断掉。 */
+    public static void scheduleNextAfterTrigger(Context ctx) {
+        SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (!sp.getBoolean(KEY_ENABLED, false)) return;
+        long triggerAt = computeNextTrigger(sp, System.currentTimeMillis() + 1000L);
+        applyAlarm(ctx, triggerAt);
+    }
+
     /** 任务结束后调用：如果仍然启用，就把下一次触发时间顺延到明天。 */
     public static void scheduleNextAfterTask(Context ctx) {
         SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         if (!sp.getBoolean(KEY_ENABLED, false)) return;
         long triggerAt = computeNextTrigger(sp, System.currentTimeMillis() + 1000L);
-        sp.edit().putLong(KEY_NEXT, triggerAt).apply();
-        schedule(ctx);
+        applyAlarm(ctx, triggerAt);
     }
 }

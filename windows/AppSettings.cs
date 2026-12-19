@@ -15,6 +15,9 @@ internal sealed class AppSettings
     public int Hour { get; set; } = 9;
     public int Minute { get; set; } = 0;
     public int JitterMinutes { get; set; } = 15;
+    public bool AutoStart { get; set; } = true;
+    public bool MinimizeToTray { get; set; } = true;
+    public string ThemeMode { get; set; } = "system";
     public string LastResult { get; set; } = "";
     public string LastResultTime { get; set; } = "";
 

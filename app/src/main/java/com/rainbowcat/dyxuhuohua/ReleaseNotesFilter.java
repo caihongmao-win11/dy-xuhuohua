@@ -6,8 +6,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 把 GitHub Release 的 Markdown 正文整理成适合 App 阅读的纯文本，
- * 并按平台过滤：Android 端只显示 Android 相关与双端通用内容，
+ * 把 GitHub Release 的 Markdown 正文整理成适合 App 阅读的纯文本：
+ * 客户端只显示「### 新增」分节，并按平台过滤——Android 端只显示 Android 相关与双端通用内容，
  * Windows 端只显示 Windows 相关与双端通用内容。
  */
 final class ReleaseNotesFilter {
@@ -43,6 +43,8 @@ final class ReleaseNotesFilter {
         if (text.trim().length() == 0) return "";
 
         List<Block> blocks = parseBlocks(text);
+        blocks = extractNewSection(blocks);
+        if (blocks.isEmpty()) return "";
         int forcedPlatform = 0;
         for (Block b : blocks) {
             if (b.heading) {
@@ -93,6 +95,35 @@ final class ReleaseNotesFilter {
             previousWasHeading = b.heading;
         }
         return out.toString().trim();
+    }
+
+    private static List<Block> extractNewSection(List<Block> blocks) {
+        int start = -1;
+        int level = 0;
+        for (int i = 0; i < blocks.size(); i++) {
+            Block b = blocks.get(i);
+            if (!b.heading) continue;
+            Matcher hm = HEADING.matcher(b.text.trim());
+            if (!hm.matches()) continue;
+            String title = cleanupInline(hm.group(2).trim()).trim();
+            while (title.endsWith("：") || title.endsWith(":")) {
+                title = title.substring(0, title.length() - 1).trim();
+            }
+            if (title.matches("新增(功能)?")) {
+                start = i;
+                level = b.level;
+                break;
+            }
+        }
+        List<Block> result = new ArrayList<>();
+        if (start < 0) return result;
+        result.add(blocks.get(start));
+        for (int i = start + 1; i < blocks.size(); i++) {
+            Block b = blocks.get(i);
+            if (b.heading && b.level <= level) break;
+            result.add(b);
+        }
+        return result;
     }
 
     private static List<Block> parseBlocks(String text) {
