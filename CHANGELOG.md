@@ -1,5 +1,39 @@
 # 更新日志
 
+## v1.4 — 2026-12-19
+
+### 双端新增退出登录 / 更换账号
+
+- Android 设置页新增「账号与登录」卡片：显示当前登录状态（已登录 / 未登录），点击「退出登录」二次确认后清除本机 WebView Cookie 与网页存储，并自动打开官方登录页方便更换其他抖音账号
+- Windows 侧栏新增「账号与登录」卡片：定时与页面加载后自动检查 `sessionid` / `sessionid_ss` / `sid_tt` Cookie 并显示登录状态；点击「退出登录」二次确认后清除全部 Cookie、WebView2 浏览数据与本地存储，并回到抖音聊天登录页
+- Android 首页登录按钮在已登录时显示「切换账号」；Windows 侧栏按钮同步按登录状态切换文案
+
+### Windows 界面重做（HyperOS / MIUIX 风格）
+
+- 新增自绘控件 `windows/UiControls.cs`：浅灰背景、白色圆角卡片、主题蓝 `#3482FF`、胶囊按钮、圆角输入框、自绘开关与圆角渐变进度条
+- 重写 `windows/MainForm.cs` 布局：顶部白色工具栏（标题、版本标签与胶囊操作按钮）、左侧 WebView2 圆角卡片、右侧可滚动卡片流；统一「账号与登录」「消息文案」「发送设置」「AI 文案」「运行状态」「功能与关于」「运行日志」分区
+- 修复赞赏码右侧「说明与关于」按钮被裁剪、只露出一条边且调整窗口大小仍不可见的问题：功能入口改为 2 列 × 3 行网格布局，「说明与关于」独占整行，所有按钮 `Dock=Fill` 并随窗口宽度自适应
+- 「说明与关于」改为与整体风格统一的自绘圆角对话框，展示版本、包名、作者、官网与开源协议信息
+
+### 兼容性与资源
+
+- Android 保持 `minSdk 26`、`compileSdk 34`、`targetSdk 34`；继续使用 APK Signature Scheme v2 与 v1.2 / v1.3 同签名，可直接覆盖升级
+- Windows 继续提供自包含单文件 exe（win-x64，内嵌 WebView2 与 `shared/spark_web.js`），免安装 .NET 运行时
+- 两端登录状态仍仅保存在本机，不上传任何用户数据；退出登录仅清理本机登录状态，不影响应用设置与 API Key
+
+### 官网与文档同步
+
+- 更新日志按平台过滤：Android 新增 `ReleaseNotesFilter.java`、Windows 新增 `ReleaseNotesFilter.cs`，Android 端只显示 Android 相关与双端通用内容，Windows 端只显示 Windows 相关与双端通用内容，自动隐藏另一平台的条目、安装包与空章节；兼容「Android 端 / Windows 端」独立分节与混合条目两种 Release 写法
+- Windows 更新日志移除 800 字截断，过滤后完整显示本平台内容
+- 官网更新至 v1.4：版本说明、功能卡片、下载按钮、版本规格（`versionCode 5`）与 Android / Windows 双端退出登录、Windows 新 UI 介绍
+- README、使用说明、Windows README 与 CHANGELOG 同步更新 v1.4 功能与操作步骤
+
+### 版本号升级
+
+- Android：`versionCode 5` / `versionName 1.4`，APK 输出 `dy-xuhuohua-v1.4.apk`
+- Windows：`1.4` / `1.4.0.0`，单文件产物 `dy-xuhuohua-v1.4-windows-x64.exe`
+- 同一 GitHub 仓库、同一 tag 与 Release 同步上传 Android APK 与 Windows 安装包
+
 ## v1.3 — 2026-12-19
 
 ### 修复更新日志显示不全

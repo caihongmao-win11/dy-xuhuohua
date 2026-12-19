@@ -40,6 +40,7 @@ public class SettingsPage {
 
     public interface Listener {
         void onUpdateStateChanged(boolean hasUpdate, String latestTag);
+        void onLogoutRequested();
     }
 
     private static final int C_BG = 0xFFF5F6F8;
@@ -75,6 +76,7 @@ public class SettingsPage {
     private LinearLayout downloadStatusBox;
     private ProgressBar downloadProgressBar;
     private TextView downloadStatusTv;
+    private TextView accountStatusTv;
     private Switch autoCheckSw;
 
     private final UpdateDownloader downloader = new UpdateDownloader();
@@ -88,7 +90,7 @@ public class SettingsPage {
     private boolean pendingInstall = false;
 
     private Listener listener;
-    private String currentVersion = "1.3";
+    private String currentVersion = "1.4";
     private String latestTag = "";
     private String latestName = "";
     private String latestBody = "";
@@ -143,6 +145,7 @@ public class SettingsPage {
 
     public void onShown() {
         syncDownloadedApk();
+        updateAccountState();
         refreshUi();
     }
 
@@ -576,6 +579,47 @@ public class SettingsPage {
 
         content.addView(updateCard);
 
+        // 账号与登录（退出登录 / 更换账号）
+        content.addView(sectionTitle("账号与登录"));
+        LinearLayout accountCard = makeCard();
+        LinearLayout accountRow = makeRow();
+        accountRow.addView(makeIconBadge(R.drawable.ic_person, C_PRIMARY, C_PRIMARY_TINT, 40));
+        LinearLayout accountText = new LinearLayout(activity);
+        accountText.setOrientation(LinearLayout.VERTICAL);
+        accountText.addView(makeText("抖音账号", 15f, C_TEXT, true));
+        accountStatusTv = makeText("正在检查登录状态…", 12f, C_SUB, false);
+        setMargins(accountStatusTv, 0, 3, 0, 0);
+        accountText.addView(accountStatusTv);
+        LinearLayout.LayoutParams accountLp = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        accountLp.leftMargin = dp(12);
+        accountRow.addView(accountText, accountLp);
+
+        LinearLayout logoutBtn = new LinearLayout(activity);
+        logoutBtn.setOrientation(LinearLayout.HORIZONTAL);
+        logoutBtn.setGravity(Gravity.CENTER);
+        logoutBtn.setClickable(true);
+        logoutBtn.setFocusable(true);
+        logoutBtn.setBackground(pillSelector(0xFFFFF1F0, 0xFFFFE1DF, 20));
+        logoutBtn.setPadding(dp(13), 0, dp(13), 0);
+        logoutBtn.setElevation(0);
+        TextView logoutTv = makeText("退出登录", 13.5f, 0xFFD94B4B, true);
+        logoutBtn.addView(logoutTv);
+        LinearLayout.LayoutParams lblp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(36));
+        lblp.leftMargin = dp(8);
+        accountRow.addView(logoutBtn, lblp);
+        logoutBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { confirmLogout(); }
+        });
+        accountCard.addView(accountRow);
+        TextView logoutTip = makeText("退出后会清除本机登录 Cookie 与网页缓存，并打开登录页，方便更换其他抖音账号。",
+                11.5f, C_HINT, false);
+        logoutTip.setLineSpacing(dp(2), 1f);
+        setMargins(logoutTip, 0, 10, 0, 0);
+        accountCard.addView(logoutTip);
+        content.addView(accountCard);
+
         // 关于软件
         content.addView(sectionTitle("关于软件"));
         LinearLayout aboutCard = makeCard();
@@ -761,7 +805,43 @@ public class SettingsPage {
         footer.setLayoutParams(flp);
         content.addView(footer);
 
+        updateAccountState();
         refreshUi();
+    }
+
+    private void updateAccountState() {
+        if (accountStatusTv == null) return;
+        boolean logged = WebViewSetup.hasLoginCookie();
+        accountStatusTv.setText(logged ? "已登录 · 可退出后更换其他账号" : "未登录 · 请登录抖音网页版");
+        accountStatusTv.setTextColor(logged ? C_GREEN : C_SUB);
+    }
+
+    private void confirmLogout() {
+        new AlertDialog.Builder(activity)
+                .setTitle("退出登录")
+                .setMessage("确定退出当前抖音账号吗？\n\n将清除本机登录 Cookie 与网页缓存，然后打开登录页，方便更换其他账号。")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("退出登录", (dialog, which) -> performLogout())
+                .show();
+    }
+
+    private void performLogout() {
+        if (accountStatusTv != null) {
+            accountStatusTv.setText("正在清除登录状态…");
+            accountStatusTv.setTextColor(C_SUB);
+        }
+        WebViewSetup.clearAllLoginData(new Runnable() {
+            @Override public void run() {
+                updateAccountState();
+                Toast.makeText(activity, "已退出登录，请重新登录", Toast.LENGTH_SHORT).show();
+                if (listener != null) listener.onLogoutRequested();
+                try {
+                    activity.startActivity(new Intent(activity, DouyinWebActivity.class));
+                } catch (Throwable t) {
+                    Toast.makeText(activity, "无法打开登录页，请返回首页重试", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
     }
 
     private LinearLayout makeStepRow(String num, String title, String desc) {
@@ -976,7 +1056,7 @@ public class SettingsPage {
             if (lastError.length() > 0) meta.append(" · 最近一次检查失败");
             latestMetaTv.setText(meta.toString());
             String notes = UpdateChecker.cleanReleaseNotes(latestBody);
-            changelogTv.setText(notes.length() > 0 ? notes : "该版本暂无更新日志");
+            changelogTv.setText(notes.length() > 0 ? notes : "该版本暂无 Android 端更新内容");
         }
 
         lastCheckTv.setText(fmtLastCheck(lastCheckTime));

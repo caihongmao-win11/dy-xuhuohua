@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Reflection;
@@ -13,7 +14,7 @@ namespace DyXuhuohua.Windows;
 
 public sealed class MainForm : Form
 {
-    private const string AppVersion = "1.3";
+    private const string AppVersion = "1.4";
     private const string Repo = "caihongmao-win11/dy-xuhuohua";
     private const string ReleasesUrl = "https://github.com/" + Repo + "/releases/latest";
     private const string SiteUrl = "https://caihongmao-win11.github.io/dy-xuhuohua/";
@@ -52,20 +53,26 @@ public sealed class MainForm : Form
     private WebView2 webView;
     private Label webLoadingLabel;
     private Label statusLabel;
-    private ProgressBar progressBar;
+    private RoundedProgressBar progressBar;
     private TextBox logBox;
-    private TextBox messageBox;
+    private InputBox messageInput;
+    private InputBox apiKeyInput;
+    private InputBox apiUrlInput;
+    private InputBox apiModelInput;
     private NumericUpDown friendCountNum;
-    private TextBox apiKeyBox;
-    private TextBox apiUrlBox;
-    private TextBox apiModelBox;
-    private CheckBox autoCheck;
-    private DateTimePicker timePicker;
+    private NumericUpDown hourNum;
+    private NumericUpDown minuteNum;
     private NumericUpDown jitterNum;
-    private Button btnStart;
-    private Button btnStop;
-    private Button btnUpdate;
+    private ToggleSwitch autoToggle;
+    private Label accountStatusLabel;
+    private Panel accountDot;
+    private UiButton btnLogout;
+    private UiButton btnStart;
+    private UiButton btnStop;
+    private UiButton btnUpdate;
     private SplitContainer splitContainer;
+    private Panel rightScroll;
+    private TableLayoutPanel rightLayout;
 
     private bool webReady = false;
     private bool taskRunning = false;
@@ -103,12 +110,12 @@ public sealed class MainForm : Form
     private void InitializeWindow()
     {
         Text = "续火花助手 v" + AppVersion;
-        Width = 1280;
-        Height = 820;
-        MinimumSize = new Size(980, 660);
+        Width = 1360;
+        Height = 860;
+        MinimumSize = new Size(1080, 700);
         StartPosition = FormStartPosition.CenterScreen;
-        BackColor = Color.FromArgb(245, 246, 248);
-        Font = new Font("Microsoft YaHei UI", 9F);
+        BackColor = Theme.Bg;
+        Font = Theme.UiFont(9F);
         try
         {
             using Stream iconStream = Assembly.GetExecutingAssembly().GetManifestResourceStream("app.ico");
@@ -117,306 +124,635 @@ public sealed class MainForm : Form
         catch { }
     }
 
+    private static void SetRows(TableLayoutPanel table, params float[] heights)
+    {
+        table.RowStyles.Clear();
+        foreach (float h in heights)
+            table.RowStyles.Add(new RowStyle(SizeType.Absolute, h));
+    }
+
+    private static void SetCols(TableLayoutPanel table, params (SizeType type, float value)[] cols)
+    {
+        table.ColumnStyles.Clear();
+        foreach ((SizeType type, float value) in cols)
+            table.ColumnStyles.Add(new ColumnStyle(type, value));
+    }
+
+    private static CardPanel MakeCard(int height, Color? fill = null, Color? border = null, int radius = 18, Padding? padding = null)
+    {
+        return new CardPanel
+        {
+            CornerRadius = radius,
+            BackColor = fill ?? Theme.Card,
+            BorderColor = border ?? Theme.CardBorder,
+            BorderWidth = 1,
+            Padding = padding ?? new Padding(16, 14, 16, 14),
+            Margin = new Padding(0, 0, 0, 12),
+            Height = height
+        };
+    }
+
+    private TableLayoutPanel MakeAiRow(string label, InputBox input, Color bg)
+    {
+        input.Margin = new Padding(0, 2, 0, 2);
+        input.Dock = DockStyle.Fill;
+        TableLayoutPanel row = Ui.Table(2, bg);
+        SetCols(row, (SizeType.Absolute, 64F), (SizeType.Percent, 100F));
+        Label l = new()
+        {
+            Text = label,
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Font = Theme.UiFont(8.5F),
+            ForeColor = Theme.Sub,
+            BackColor = bg,
+            Margin = new Padding(0),
+            UseMnemonic = false
+        };
+        row.Controls.Add(l, 0, 0);
+        row.Controls.Add(input, 1, 0);
+        return row;
+    }
+
+    private static void SetDotColor(Panel dot, Color color)
+    {
+        if (dot == null) return;
+        dot.BackColor = color;
+        using GraphicsPath path = Theme.RoundPath(new RectangleF(0, 0, dot.Width, dot.Height), dot.Width / 2F);
+        Region old = dot.Region;
+        dot.Region = new Region(path);
+        old?.Dispose();
+    }
+
+    private UiButton MakeToolbarButton(string text, bool primary)
+    {
+        UiButton b = Ui.Button(text, primary ? UiButtonStyle.Primary : UiButtonStyle.Secondary, 36);
+        int w = TextRenderer.MeasureText(text, b.Font).Width + 30;
+        b.AutoSize = false;
+        b.Size = new Size(Math.Max(70, w), 36);
+        b.Anchor = AnchorStyles.Left;
+        b.Margin = new Padding(6, 0, 0, 0);
+        b.CornerRadius = 18;
+        return b;
+    }
+
     private void BuildUi()
     {
+        // 顶部工具栏
         Panel toolbar = new()
         {
             Dock = DockStyle.Top,
-            Height = 54,
+            Height = 68,
             BackColor = Color.White,
-            Padding = new Padding(12, 8, 12, 8)
+            Padding = new Padding(18, 0, 18, 0)
         };
-        FlowLayoutPanel toolbarFlow = new()
+        Panel toolbarBorder = new()
+        {
+            Dock = DockStyle.Bottom,
+            Height = 1,
+            BackColor = Theme.Line
+        };
+        TableLayoutPanel toolbarGrid = new()
         {
             Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.LeftToRight,
-            WrapContents = false,
-            BackColor = Color.White
+            ColumnCount = 6,
+            RowCount = 1,
+            BackColor = Color.White,
+            Margin = new Padding(0),
+            Padding = new Padding(0)
         };
+        toolbarGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        toolbarGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        for (int i = 0; i < 5; i++) toolbarGrid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+
+        Panel titlePanel = new() { Dock = DockStyle.Fill, BackColor = Color.White, Margin = new Padding(0) };
         Label appTitle = new()
         {
             Text = "续火花助手",
             AutoSize = true,
-            Font = new Font(Font.FontFamily, 13F, FontStyle.Bold),
-            ForeColor = Color.FromArgb(17, 17, 17),
-            Margin = new Padding(0, 10, 8, 0)
+            Font = Theme.UiFont(14F, FontStyle.Bold),
+            ForeColor = Theme.Text,
+            BackColor = Color.White,
+            Location = new Point(0, 10),
+            UseMnemonic = false
         };
-        Label versionLabel = new()
+        int titleWidth = TextRenderer.MeasureText(appTitle.Text, appTitle.Font).Width;
+        TagBadge verTag = new("Windows 版 v" + AppVersion, Theme.PrimaryTint, Theme.Primary)
         {
-            Text = "Windows 版 v" + AppVersion,
-            AutoSize = true,
-            ForeColor = Color.FromArgb(122, 128, 138),
-            Margin = new Padding(0, 13, 18, 0)
+            Location = new Point(titleWidth + 14, 13)
         };
-        toolbarFlow.Controls.Add(appTitle);
-        toolbarFlow.Controls.Add(versionLabel);
+        Label subTitle = new()
+        {
+            Text = "抖音网页版 · 本地自动续火花",
+            AutoSize = true,
+            Font = Theme.UiFont(8.5F),
+            ForeColor = Theme.Sub,
+            BackColor = Color.White,
+            Location = new Point(0, 39),
+            UseMnemonic = false
+        };
+        titlePanel.Controls.Add(appTitle);
+        titlePanel.Controls.Add(verTag);
+        titlePanel.Controls.Add(subTitle);
+        toolbarGrid.Controls.Add(titlePanel, 0, 0);
 
-        Button btnChat = MakeToolButton("回到聊天页");
+        UiButton btnChat = MakeToolbarButton("回到聊天页", false);
         btnChat.Click += (_, _) =>
         {
             if (!webReady) return;
             webView.CoreWebView2.Navigate(ChatUrl);
             AppendLog("已回到抖音聊天页");
         };
-        Button btnReload = MakeToolButton("刷新页面");
+        UiButton btnReload = MakeToolbarButton("刷新页面", false);
         btnReload.Click += (_, _) =>
         {
             if (webReady) webView.Reload();
         };
-        btnStart = MakePrimaryToolButton("开始续火花");
+        btnStart = MakeToolbarButton("开始续火花", true);
         btnStart.Click += async (_, _) => await StartTaskAsync(false);
-        btnStop = MakeToolButton("停止");
+        btnStop = MakeToolbarButton("停止", false);
         btnStop.Enabled = false;
         btnStop.Click += (_, _) => StopTask("任务已手动停止");
-        btnUpdate = MakeToolButton("检查更新");
+        btnUpdate = MakeToolbarButton("检查更新", false);
         btnUpdate.Click += async (_, _) => await CheckUpdatesAsync();
 
-        toolbarFlow.Controls.Add(btnChat);
-        toolbarFlow.Controls.Add(btnReload);
-        toolbarFlow.Controls.Add(btnStart);
-        toolbarFlow.Controls.Add(btnStop);
-        toolbarFlow.Controls.Add(btnUpdate);
-        toolbar.Controls.Add(toolbarFlow);
+        toolbarGrid.Controls.Add(btnChat, 1, 0);
+        toolbarGrid.Controls.Add(btnReload, 2, 0);
+        toolbarGrid.Controls.Add(btnStart, 3, 0);
+        toolbarGrid.Controls.Add(btnStop, 4, 0);
+        toolbarGrid.Controls.Add(btnUpdate, 5, 0);
+        toolbar.Controls.Add(toolbarGrid);
+        toolbar.Controls.Add(toolbarBorder);
 
+        // 主体左右分栏
         splitContainer = new SplitContainer
         {
             Dock = DockStyle.Fill,
-            Size = new Size(1200, 700),
+            Size = new Size(1320, 740),
             FixedPanel = FixedPanel.Panel2,
-            Panel1MinSize = 520,
-            Panel2MinSize = 340,
+            Panel1MinSize = 560,
+            Panel2MinSize = 410,
             SplitterWidth = 1,
-            BackColor = Color.FromArgb(236, 238, 242)
+            BackColor = Color.FromArgb(234, 237, 242)
         };
+        splitContainer.Panel1.BackColor = Theme.Bg;
+        splitContainer.Panel2.BackColor = Theme.Bg;
 
+        Panel browserHost = new()
+        {
+            Dock = DockStyle.Fill,
+            BackColor = Theme.Bg,
+            Padding = new Padding(12, 12, 8, 12)
+        };
+        CardPanel browserFrame = new()
+        {
+            Dock = DockStyle.Fill,
+            CornerRadius = 16,
+            BorderWidth = 1,
+            BorderColor = Color.FromArgb(228, 232, 240),
+            BackColor = Color.White,
+            Padding = new Padding(5)
+        };
         webView = new WebView2 { Dock = DockStyle.Fill };
         webLoadingLabel = new Label
         {
             Dock = DockStyle.Fill,
             TextAlign = ContentAlignment.MiddleCenter,
             BackColor = Color.White,
-            ForeColor = Color.FromArgb(122, 128, 138),
+            ForeColor = Theme.Sub,
+            Font = Theme.UiFont(9.5F),
             Text = "正在初始化内嵌浏览器（Microsoft Edge WebView2）…"
         };
-        splitContainer.Panel1.Controls.Add(webView);
-        splitContainer.Panel1.Controls.Add(webLoadingLabel);
+        browserFrame.Controls.Add(webView);
+        browserFrame.Controls.Add(webLoadingLabel);
         webLoadingLabel.BringToFront();
+        browserHost.Controls.Add(browserFrame);
+        splitContainer.Panel1.Controls.Add(browserHost);
 
-        Panel rightScroll = new()
+        // 右侧滚动设置区
+        rightScroll = new Panel
         {
             Dock = DockStyle.Fill,
             AutoScroll = true,
-            BackColor = Color.FromArgb(245, 246, 248),
-            Padding = new Padding(12, 10, 12, 12)
+            BackColor = Theme.Bg,
+            Padding = new Padding(0)
         };
-        TableLayoutPanel rightLayout = new()
+        rightLayout = new TableLayoutPanel
         {
-            Dock = DockStyle.Top,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            AutoSize = false,
             ColumnCount = 1,
+            BackColor = Theme.Bg,
+            Location = new Point(14, 12),
+            Size = new Size(385, 100),
+            Margin = new Padding(0),
             Padding = new Padding(0)
         };
         rightLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
         rightScroll.Controls.Add(rightLayout);
+        rightScroll.Resize += (_, _) => UpdateSidebarWidth();
+        int totalRowsHeight = 0;
 
-        void AddRight(Control c, int height = 0)
+        void AddRight(Control c, int height)
         {
             c.Dock = DockStyle.Fill;
-            if (height > 0) c.Height = height;
-            c.Margin = new Padding(0, 0, 0, 8);
-            rightLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            rightLayout.Controls.Add(c);
+            c.Margin = new Padding(0, 0, 0, 12);
+            rightLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, height + 12F));
+            rightLayout.Controls.Add(c, 0, rightLayout.RowStyles.Count - 1);
+            totalRowsHeight += height + 12;
+            rightLayout.Height = Math.Max(120, totalRowsHeight + 12);
         }
 
-        Label heading = new()
+        // 顶部介绍卡片
+        CardPanel heroCard = MakeCard(134, Theme.HeroFill, Theme.HeroBorder, 20, new Padding(18, 15, 18, 14));
+        TableLayoutPanel heroGrid = Ui.Table(1, Theme.HeroFill, 3);
+        SetRows(heroGrid, 30F, 48F, 28F);
+        TableLayoutPanel heroTop = Ui.Table(2, Theme.HeroFill);
+        SetCols(heroTop, (SizeType.Percent, 100F), (SizeType.AutoSize, 0F));
+        Label heroTitle = new()
         {
-            Text = "抖音网页版 · 本地自动续火花",
-            AutoSize = true,
-            Font = new Font(Font.FontFamily, 11.5F, FontStyle.Bold),
-            ForeColor = Color.FromArgb(17, 17, 17),
-            Margin = new Padding(0, 2, 0, 2)
-        };
-        AddRight(heading);
-
-        Label intro = new()
-        {
-            Text = "右侧内嵌 Edge 浏览器登录抖音网页版，Cookie 保存在本机；与 Android 版共用同一套自动识别脚本。",
-            AutoSize = false,
-            Height = 40,
-            ForeColor = Color.FromArgb(122, 128, 138),
-            Margin = new Padding(0, 0, 0, 10)
-        };
-        AddRight(intro);
-
-        AddRight(new Label { Text = "消息文案（每行一条，随机选择）", AutoSize = true, ForeColor = Color.FromArgb(122, 128, 138) });
-        messageBox = new TextBox
-        {
-            Multiline = true,
-            ScrollBars = ScrollBars.Vertical,
-            Height = 104,
-            BackColor = Color.White,
-            BorderStyle = BorderStyle.FixedSingle
-        };
-        AddRight(messageBox);
-
-        AddRight(new Label { Text = "火花好友总数（0 = 自动扫到列表底部）", AutoSize = true, ForeColor = Color.FromArgb(122, 128, 138) });
-        friendCountNum = new NumericUpDown
-        {
-            Minimum = 0,
-            Maximum = 100,
-            Height = 32,
-            BackColor = Color.White
-        };
-        AddRight(friendCountNum);
-
-        GroupBox aiGroup = new()
-        {
-            Text = "AI 文案（可选，OpenAI / DeepSeek 兼容接口）",
-            Height = 168,
-            ForeColor = Color.FromArgb(75, 85, 99),
-            BackColor = Color.White
-        };
-        TableLayoutPanel aiGrid = new()
-        {
+            Text = "抖音网页版 · 自动续火花",
             Dock = DockStyle.Fill,
-            ColumnCount = 2,
-            RowCount = 3,
-            Padding = new Padding(8, 4, 8, 6)
+            TextAlign = ContentAlignment.MiddleLeft,
+            Font = Theme.UiFont(12.5F, FontStyle.Bold),
+            ForeColor = Theme.Text,
+            BackColor = Theme.HeroFill,
+            Margin = new Padding(0),
+            UseMnemonic = false
         };
-        aiGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 76F));
-        aiGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-        aiGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 33.3F));
-        aiGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 33.3F));
-        aiGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 33.3F));
-        apiKeyBox = new TextBox { Dock = DockStyle.Fill, PasswordChar = '●', Margin = new Padding(2, 3, 2, 3) };
-        apiUrlBox = new TextBox { Dock = DockStyle.Fill, Margin = new Padding(2, 3, 2, 3) };
-        apiModelBox = new TextBox { Dock = DockStyle.Fill, Margin = new Padding(2, 3, 2, 3) };
-        AddAiRow(aiGrid, 0, "API Key", apiKeyBox);
-        AddAiRow(aiGrid, 1, "接口地址", apiUrlBox);
-        AddAiRow(aiGrid, 2, "模型名称", apiModelBox);
-        aiGroup.Controls.Add(aiGrid);
-        AddRight(aiGroup);
+        TagBadge heroTag = new("Windows 版 v" + AppVersion, Color.White, Theme.Primary)
+        {
+            Anchor = AnchorStyles.Right,
+            Margin = new Padding(6, 3, 0, 3)
+        };
+        heroTop.Controls.Add(heroTitle, 0, 0);
+        heroTop.Controls.Add(heroTag, 1, 0);
+        heroGrid.Controls.Add(heroTop, 0, 0);
+        Label heroDesc = new()
+        {
+            Text = "在左侧内嵌 Edge 浏览器登录抖音网页版，本地自动识别一对一火花好友并发送每日问候，自动跳过群聊。",
+            Dock = DockStyle.Fill,
+            Font = Theme.UiFont(8.8F),
+            ForeColor = Theme.Sub,
+            BackColor = Theme.HeroFill,
+            Margin = new Padding(0, 2, 0, 0),
+            UseMnemonic = false
+        };
+        heroGrid.Controls.Add(heroDesc, 0, 1);
+        Label heroFoot = new()
+        {
+            Text = "本地运行 · Cookie 仅保存在本机 · 已支持退出登录",
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Font = Theme.UiFont(8.2F),
+            ForeColor = Color.FromArgb(86, 124, 190),
+            BackColor = Theme.HeroFill,
+            Margin = new Padding(0),
+            UseMnemonic = false
+        };
+        heroGrid.Controls.Add(heroFoot, 0, 2);
+        heroCard.Controls.Add(heroGrid);
+        AddRight(heroCard, 134);
 
-        FlowLayoutPanel autoFlow = new()
+        // 账号与登录卡片
+        CardPanel accountCard = MakeCard(136, padding: new Padding(16, 13, 16, 13));
+        TableLayoutPanel accountGrid = Ui.Table(1, Theme.Card, 5);
+        SetRows(accountGrid, 24F, 8F, 40F, 6F, 32F);
+        accountGrid.Controls.Add(Ui.Header("账号与登录", "仅保存在本机", Theme.Card), 0, 0);
+        accountGrid.Controls.Add(new Panel { BackColor = Theme.Card }, 0, 1);
+
+        TableLayoutPanel accountRow = Ui.Table(3, Theme.Card);
+        SetCols(accountRow, (SizeType.Absolute, 16F), (SizeType.Percent, 100F), (SizeType.AutoSize, 0F));
+        accountDot = new Panel
         {
-            Height = 62,
-            WrapContents = true,
-            BackColor = Color.Transparent,
-            Padding = new Padding(0, 2, 0, 2)
+            Size = new Size(9, 9),
+            Anchor = AnchorStyles.None,
+            Margin = new Padding(0),
+            BackColor = Theme.Warn
         };
-        autoCheck = new CheckBox
+        SetDotColor(accountDot, Theme.Warn);
+        accountStatusLabel = new Label
         {
-            Text = "启用每日自动发送",
-            AutoSize = true,
-            Margin = new Padding(0, 6, 12, 4)
+            Text = "正在检查登录状态…",
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Font = Theme.UiFont(9F),
+            ForeColor = Theme.Sub,
+            BackColor = Theme.Card,
+            AutoEllipsis = true,
+            Margin = new Padding(0),
+            UseMnemonic = false
         };
-        autoCheck.CheckedChanged += (_, _) =>
+        btnLogout = Ui.Button("退出登录", UiButtonStyle.Danger, 34);
+        btnLogout.AutoSize = false;
+        btnLogout.Size = new Size(92, 34);
+        btnLogout.Anchor = AnchorStyles.Right;
+        btnLogout.CornerRadius = 17;
+        btnLogout.Margin = new Padding(6, 0, 0, 0);
+        btnLogout.Enabled = false;
+        btnLogout.Click += async (_, _) => await LogoutAsync();
+        accountRow.Controls.Add(accountDot, 0, 0);
+        accountRow.Controls.Add(accountStatusLabel, 1, 0);
+        accountRow.Controls.Add(btnLogout, 2, 0);
+        accountGrid.Controls.Add(accountRow, 0, 2);
+
+        accountGrid.Controls.Add(new Panel { BackColor = Theme.Card }, 0, 3);
+        Label accTip = new()
         {
-            if (autoCheck.Checked) ComputeNextRun();
+            Text = "退出后会清除本机登录 Cookie 与网页缓存，并回到抖音登录页，方便更换其他账号。",
+            Dock = DockStyle.Fill,
+            Font = Theme.UiFont(8.2F),
+            ForeColor = Theme.Hint,
+            BackColor = Theme.Card,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Margin = new Padding(0),
+            UseMnemonic = false
+        };
+        accountGrid.Controls.Add(accTip, 0, 4);
+        accountCard.Controls.Add(accountGrid);
+        AddRight(accountCard, 136);
+
+        // 消息文案卡片
+        CardPanel msgCard = MakeCard(198);
+        TableLayoutPanel msgGrid = Ui.Table(1, Theme.Card, 5);
+        SetRows(msgGrid, 24F, 8F, 100F, 6F, 32F);
+        msgGrid.Controls.Add(Ui.Header("消息文案", "每行一条 · 随机选择", Theme.Card), 0, 0);
+        msgGrid.Controls.Add(new Panel { BackColor = Theme.Card }, 0, 1);
+        messageInput = new InputBox(true) { Dock = DockStyle.Fill };
+        msgGrid.Controls.Add(messageInput, 0, 2);
+        msgGrid.Controls.Add(new Panel { BackColor = Theme.Card }, 0, 3);
+        Label msgTip = new()
+        {
+            Text = "每行一条，任务执行时随机选择；建议填写 3–6 条自然简短的问候语，运行时不会发送空行。",
+            Dock = DockStyle.Fill,
+            Font = Theme.UiFont(8.2F),
+            ForeColor = Theme.Hint,
+            BackColor = Theme.Card,
+            Margin = new Padding(0),
+            UseMnemonic = false
+        };
+        msgGrid.Controls.Add(msgTip, 0, 4);
+        msgCard.Controls.Add(msgGrid);
+        AddRight(msgCard, 198);
+
+        // 发送设置卡片
+        CardPanel setCard = MakeCard(284);
+        TableLayoutPanel setGrid = Ui.Table(1, Theme.Card, 9);
+        SetRows(setGrid, 24F, 8F, 46F, 15F, 44F, 15F, 44F, 15F, 44F);
+        setGrid.Controls.Add(Ui.Header("发送设置", "自动保存到本机", Theme.Card), 0, 0);
+        setGrid.Controls.Add(new Panel { BackColor = Theme.Card }, 0, 1);
+
+        TableLayoutPanel friendRow = Ui.Table(2, Theme.Card);
+        SetCols(friendRow, (SizeType.Percent, 100F), (SizeType.Absolute, 82F));
+        friendRow.Controls.Add(Ui.Stack("火花好友总数", "0 = 自动扫到列表底部", Theme.Card), 0, 0);
+        friendCountNum = new NumericUpDown { Minimum = 0, Maximum = 100, Value = 0 };
+        CardPanel friendHost = InputBox.ForNumeric(friendCountNum, 36);
+        friendHost.Dock = DockStyle.Fill;
+        friendHost.Margin = new Padding(0, 5, 0, 5);
+        friendRow.Controls.Add(friendHost, 1, 0);
+        setGrid.Controls.Add(friendRow, 0, 2);
+        setGrid.Controls.Add(Ui.Divider(Theme.Card), 0, 3);
+
+        TableLayoutPanel autoRow = Ui.Table(2, Theme.Card);
+        SetCols(autoRow, (SizeType.Percent, 100F), (SizeType.AutoSize, 0F));
+        autoRow.Controls.Add(Ui.Stack("启用每日自动发送", "到点自动发送消息并通知", Theme.Card), 0, 0);
+        autoToggle = new ToggleSwitch { Anchor = AnchorStyles.Right, Margin = new Padding(0, 0, 2, 0) };
+        autoToggle.CheckedChanged += (_, _) =>
+        {
+            if (autoToggle.Checked) ComputeNextRun();
             else nextRun = DateTime.MinValue;
         };
-        timePicker = new DateTimePicker
-        {
-            Format = DateTimePickerFormat.Custom,
-            CustomFormat = "HH:mm",
-            ShowUpDown = true,
-            Width = 78,
-            Margin = new Padding(0, 3, 8, 4)
-        };
-        timePicker.ValueChanged += (_, _) => { if (autoCheck.Checked) ComputeNextRun(); };
-        jitterNum = new NumericUpDown
-        {
-            Minimum = 0,
-            Maximum = 180,
-            Width = 60,
-            Margin = new Padding(0, 3, 4, 4)
-        };
-        jitterNum.ValueChanged += (_, _) => { if (autoCheck.Checked) ComputeNextRun(); };
-        autoFlow.Controls.Add(autoCheck);
-        autoFlow.Controls.Add(new Label { Text = "时间", AutoSize = true, Margin = new Padding(0, 8, 4, 4) });
-        autoFlow.Controls.Add(timePicker);
-        autoFlow.Controls.Add(new Label { Text = "随机延迟", AutoSize = true, Margin = new Padding(0, 8, 4, 4) });
-        autoFlow.Controls.Add(jitterNum);
-        autoFlow.Controls.Add(new Label { Text = "分钟", AutoSize = true, Margin = new Padding(0, 8, 0, 4) });
-        AddRight(autoFlow);
+        autoRow.Controls.Add(autoToggle, 1, 0);
+        setGrid.Controls.Add(autoRow, 0, 4);
+        setGrid.Controls.Add(Ui.Divider(Theme.Card), 0, 5);
 
-        FlowLayoutPanel actionFlow = new()
+        TableLayoutPanel timeRow = Ui.Table(2, Theme.Card);
+        SetCols(timeRow, (SizeType.Percent, 100F), (SizeType.AutoSize, 0F));
+        timeRow.Controls.Add(Ui.Stack("发送时间", "24 小时制", Theme.Card), 0, 0);
+        TableLayoutPanel timeRight = Ui.Table(3, Theme.Card);
+        SetCols(timeRight, (SizeType.Absolute, 58F), (SizeType.Absolute, 18F), (SizeType.Absolute, 58F));
+        timeRight.Size = new Size(134, 44);
+        timeRight.Anchor = AnchorStyles.Right;
+        timeRight.Margin = new Padding(0);
+        hourNum = new NumericUpDown { Minimum = 0, Maximum = 23, Value = 8 };
+        CardPanel hourHost = InputBox.ForNumeric(hourNum, 36);
+        hourHost.Dock = DockStyle.Fill;
+        hourHost.Margin = new Padding(0, 4, 0, 4);
+        Label colon = new()
         {
-            Height = 36,
-            WrapContents = false,
-            BackColor = Color.Transparent
+            Text = ":",
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleCenter,
+            Font = Theme.UiFont(11F, FontStyle.Bold),
+            ForeColor = Theme.Text,
+            BackColor = Theme.Card,
+            Margin = new Padding(0),
+            UseMnemonic = false
         };
-        Button btnSave = MakeSmallButton("保存设置");
+        minuteNum = new NumericUpDown { Minimum = 0, Maximum = 59, Value = 30 };
+        CardPanel minuteHost = InputBox.ForNumeric(minuteNum, 36);
+        minuteHost.Dock = DockStyle.Fill;
+        minuteHost.Margin = new Padding(0, 4, 0, 4);
+        timeRight.Controls.Add(hourHost, 0, 0);
+        timeRight.Controls.Add(colon, 1, 0);
+        timeRight.Controls.Add(minuteHost, 2, 0);
+        timeRow.Controls.Add(timeRight, 1, 0);
+        setGrid.Controls.Add(timeRow, 0, 6);
+        setGrid.Controls.Add(Ui.Divider(Theme.Card), 0, 7);
+
+        TableLayoutPanel jitterRow = Ui.Table(2, Theme.Card);
+        SetCols(jitterRow, (SizeType.Percent, 100F), (SizeType.AutoSize, 0F));
+        jitterRow.Controls.Add(Ui.Stack("随机延迟", "在设定时间后随机等待 0–N 分钟", Theme.Card), 0, 0);
+        FlowLayoutPanel jitterRight = new()
+        {
+            Size = new Size(140, 44),
+            Anchor = AnchorStyles.Right,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = false,
+            BackColor = Theme.Card,
+            Margin = new Padding(0),
+            Padding = new Padding(0)
+        };
+        jitterNum = new NumericUpDown { Minimum = 0, Maximum = 180, Value = 15 };
+        CardPanel jitterHost = InputBox.ForNumeric(jitterNum, 36);
+        jitterHost.Size = new Size(64, 36);
+        jitterHost.Margin = new Padding(0, 4, 8, 4);
+        Label minUnit = new()
+        {
+            Text = "分钟",
+            AutoSize = true,
+            Font = Theme.UiFont(8.8F),
+            ForeColor = Theme.Sub,
+            BackColor = Theme.Card,
+            Margin = new Padding(0, 13, 0, 0),
+            UseMnemonic = false
+        };
+        jitterRight.Controls.Add(jitterHost);
+        jitterRight.Controls.Add(minUnit);
+        jitterRow.Controls.Add(jitterRight, 1, 0);
+        setGrid.Controls.Add(jitterRow, 0, 8);
+        setCard.Controls.Add(setGrid);
+        AddRight(setCard, 284);
+
+        // AI 文案卡片
+        CardPanel aiCard = MakeCard(212);
+        TableLayoutPanel aiGrid = Ui.Table(1, Theme.Card, 7);
+        SetRows(aiGrid, 24F, 8F, 38F, 38F, 38F, 6F, 32F);
+        aiGrid.Controls.Add(Ui.Header("AI 文案", "可选 · 不填则用本地文案", Theme.Card), 0, 0);
+        aiGrid.Controls.Add(new Panel { BackColor = Theme.Card }, 0, 1);
+        apiKeyInput = new InputBox(false, true) { Dock = DockStyle.Fill };
+        apiUrlInput = new InputBox(false) { Dock = DockStyle.Fill };
+        apiModelInput = new InputBox(false) { Dock = DockStyle.Fill };
+        aiGrid.Controls.Add(MakeAiRow("API Key", apiKeyInput, Theme.Card), 0, 2);
+        aiGrid.Controls.Add(MakeAiRow("接口地址", apiUrlInput, Theme.Card), 0, 3);
+        aiGrid.Controls.Add(MakeAiRow("模型名称", apiModelInput, Theme.Card), 0, 4);
+        aiGrid.Controls.Add(new Panel { BackColor = Theme.Card }, 0, 5);
+        Label aiTip = new()
+        {
+            Text = "兼容 OpenAI / DeepSeek 接口；Key 仅保存在本机，失败时自动回退本地文案。",
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Font = Theme.UiFont(8.2F),
+            ForeColor = Theme.Hint,
+            BackColor = Theme.Card,
+            Margin = new Padding(0),
+            UseMnemonic = false
+        };
+        aiGrid.Controls.Add(aiTip, 0, 6);
+        aiCard.Controls.Add(aiGrid);
+        AddRight(aiCard, 212);
+
+        // 运行状态卡片
+        CardPanel statusCard = MakeCard(126);
+        TableLayoutPanel statusGrid = Ui.Table(1, Theme.Card, 7);
+        SetRows(statusGrid, 24F, 8F, 14F, 8F, 22F, 4F, 18F);
+        statusGrid.Controls.Add(Ui.Header("运行状态", "", Theme.Card), 0, 0);
+        statusGrid.Controls.Add(new Panel { BackColor = Theme.Card }, 0, 1);
+        progressBar = new RoundedProgressBar { Dock = DockStyle.Fill, BackColor = Theme.Card };
+        statusGrid.Controls.Add(progressBar, 0, 2);
+        statusGrid.Controls.Add(new Panel { BackColor = Theme.Card }, 0, 3);
+        statusLabel = new Label
+        {
+            Text = "尚未开始",
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Font = Theme.UiFont(9.5F, FontStyle.Bold),
+            ForeColor = Theme.Primary,
+            BackColor = Theme.Card,
+            AutoEllipsis = true,
+            Margin = new Padding(0),
+            UseMnemonic = false
+        };
+        statusGrid.Controls.Add(statusLabel, 0, 4);
+        statusGrid.Controls.Add(new Panel { BackColor = Theme.Card }, 0, 5);
+        Label statusTip = new()
+        {
+            Text = "任务执行时同步更新进度条与左侧网页的当前阶段。",
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Font = Theme.UiFont(8.2F),
+            ForeColor = Theme.Hint,
+            BackColor = Theme.Card,
+            Margin = new Padding(0),
+            AutoEllipsis = true,
+            UseMnemonic = false
+        };
+        statusGrid.Controls.Add(statusTip, 0, 6);
+        statusCard.Controls.Add(statusGrid);
+        AddRight(statusCard, 126);
+
+        // 功能与关于卡片（网格布局，保证所有按钮完整显示）
+        CardPanel actionCard = MakeCard(192);
+        TableLayoutPanel actionGrid = Ui.Table(2, Theme.Card, 7);
+        SetCols(actionGrid, (SizeType.Percent, 50F), (SizeType.Percent, 50F));
+        SetRows(actionGrid, 24F, 10F, 38F, 8F, 38F, 8F, 38F);
+        TableLayoutPanel actionHeader = Ui.Header("功能与关于", "官网 · QQ群 · 赞赏 · 说明", Theme.Card);
+        actionGrid.Controls.Add(actionHeader, 0, 0);
+        actionGrid.SetColumnSpan(actionHeader, 2);
+        Panel actionSpacer = new() { BackColor = Theme.Card };
+        actionGrid.Controls.Add(actionSpacer, 0, 1);
+        actionGrid.SetColumnSpan(actionSpacer, 2);
+
+        UiButton btnSave = Ui.Button("保存设置", UiButtonStyle.Primary, 38);
+        btnSave.Dock = DockStyle.Fill;
+        btnSave.Margin = new Padding(0, 0, 5, 0);
         btnSave.Click += (_, _) =>
         {
             SaveUiToSettings();
             settings.Save();
-            if (autoCheck.Checked) ComputeNextRun();
+            if (autoToggle.Checked) ComputeNextRun();
             statusLabel.Text = "设置已保存";
             AppendLog("设置已保存到本机");
         };
-        Button btnSite = MakeSmallButton("官网");
+        UiButton btnSite = Ui.Button("官网", UiButtonStyle.Secondary, 38);
+        btnSite.Dock = DockStyle.Fill;
+        btnSite.Margin = new Padding(5, 0, 0, 0);
         btnSite.Click += (_, _) => OpenUrl(SiteUrl);
-        Button btnQq = MakeSmallButton("QQ 群");
+        UiButton btnQq = Ui.Button("QQ 交流群", UiButtonStyle.Secondary, 38);
+        btnQq.Dock = DockStyle.Fill;
+        btnQq.Margin = new Padding(0, 0, 5, 0);
         btnQq.Click += (_, _) => OpenQqGroup();
-        Button btnDonate = MakeSmallButton("赞赏码");
+        UiButton btnDonate = Ui.Button("赞赏码", UiButtonStyle.Secondary, 38);
+        btnDonate.Dock = DockStyle.Fill;
+        btnDonate.Margin = new Padding(5, 0, 0, 0);
         btnDonate.Click += (_, _) => ShowDonateDialog();
-        Button btnAbout = MakeSmallButton("说明");
-        btnAbout.Click += (_, _) => MessageBox.Show(this,
-            "续火花助手 Windows v" + AppVersion + "\n\n" +
-            "在右侧内嵌 Edge 浏览器中登录抖音网页版后，点击顶部「开始续火花」即可自动识别一对一火花好友并发送问候，自动跳过群聊。\n\n" +
-            "登录状态与设置仅保存在本机，不收集、不上传用户数据。\n\n" +
-            "本工具为个人学习与开源项目，与抖音、字节跳动及其关联公司无关；自动化操作第三方平台可能带来账号风控等风险。",
-            "关于续火花助手", MessageBoxButtons.OK, MessageBoxIcon.Information);
-        actionFlow.Controls.Add(btnSave);
-        actionFlow.Controls.Add(btnSite);
-        actionFlow.Controls.Add(btnQq);
-        actionFlow.Controls.Add(btnDonate);
-        actionFlow.Controls.Add(btnAbout);
-        foreach (Control c in actionFlow.Controls) c.Margin = new Padding(0, 2, 8, 2);
-        AddRight(actionFlow);
+        UiButton btnAbout = Ui.Button("说明与关于", UiButtonStyle.Secondary, 38);
+        btnAbout.Dock = DockStyle.Fill;
+        btnAbout.Margin = new Padding(0);
+        btnAbout.Click += (_, _) => ShowAboutDialog();
 
-        progressBar = new ProgressBar
+        actionGrid.Controls.Add(btnSave, 0, 2);
+        actionGrid.Controls.Add(btnSite, 1, 2);
+        actionGrid.Controls.Add(btnQq, 0, 4);
+        actionGrid.Controls.Add(btnDonate, 1, 4);
+        actionGrid.Controls.Add(btnAbout, 0, 6);
+        actionGrid.SetColumnSpan(btnAbout, 2);
+        actionCard.Controls.Add(actionGrid);
+        AddRight(actionCard, 192);
+
+        // 运行日志卡片
+        CardPanel logCard = MakeCard(250);
+        TableLayoutPanel logGrid = Ui.Table(1, Theme.Card, 3);
+        SetRows(logGrid, 24F, 8F, 190F);
+        logGrid.Controls.Add(Ui.Header("运行日志", "自动滚动到最新", Theme.Card), 0, 0);
+        logGrid.Controls.Add(new Panel { BackColor = Theme.Card }, 0, 1);
+        CardPanel logHost = new()
         {
-            Minimum = 0,
-            Maximum = 100,
-            Height = 12,
-            Style = ProgressBarStyle.Continuous
+            Dock = DockStyle.Fill,
+            CornerRadius = 12,
+            BorderWidth = 1,
+            BorderColor = Color.FromArgb(234, 239, 247),
+            BackColor = Theme.LogBg,
+            Padding = new Padding(10, 8, 6, 8),
+            Margin = new Padding(0)
         };
-        AddRight(progressBar);
-
-        statusLabel = new Label
-        {
-            Text = "尚未开始",
-            AutoSize = true,
-            ForeColor = Color.FromArgb(52, 130, 255),
-            Margin = new Padding(0, 0, 0, 8)
-        };
-        AddRight(statusLabel);
-
-        AddRight(new Label { Text = "运行日志", AutoSize = true, ForeColor = Color.FromArgb(122, 128, 138) });
         logBox = new TextBox
         {
             Multiline = true,
             ReadOnly = true,
             ScrollBars = ScrollBars.Vertical,
-            Height = 230,
-            Font = new Font("Consolas", 9F),
-            BackColor = Color.White,
-            BorderStyle = BorderStyle.FixedSingle
+            BorderStyle = BorderStyle.None,
+            BackColor = Theme.LogBg,
+            ForeColor = Color.FromArgb(75, 85, 99),
+            Font = new Font("Consolas", 8.5F),
+            Dock = DockStyle.Fill
         };
-        AddRight(logBox);
+        logHost.Controls.Add(logBox);
+        logGrid.Controls.Add(logHost, 0, 2);
+        logCard.Controls.Add(logGrid);
+        AddRight(logCard, 250);
 
         Label disclaimer = new()
         {
             Text = "免责声明：本工具为个人学习与开源项目，与抖音、字节跳动及其关联公司无关；自动化操作第三方平台可能带来账号风控等风险。",
-            AutoSize = false,
-            Height = 46,
-            ForeColor = Color.FromArgb(168, 173, 182),
-            Margin = new Padding(0, 2, 0, 4)
+            Dock = DockStyle.Fill,
+            Font = Theme.UiFont(8F),
+            ForeColor = Theme.Hint,
+            BackColor = Theme.Bg,
+            TextAlign = ContentAlignment.TopLeft,
+            Margin = new Padding(2, 0, 2, 12),
+            UseMnemonic = false
         };
-        AddRight(disclaimer);
+        AddRight(disclaimer, 58);
 
         splitContainer.Panel2.Controls.Add(rightScroll);
 
@@ -424,66 +760,11 @@ public sealed class MainForm : Form
         Controls.Add(toolbar);
     }
 
-    private static void AddAiRow(TableLayoutPanel grid, int row, string label, Control input)
+    private void UpdateSidebarWidth()
     {
-        Label l = new()
-        {
-            Text = label,
-            AutoSize = true,
-            Anchor = AnchorStyles.Left,
-            ForeColor = Color.FromArgb(75, 85, 99),
-            Margin = new Padding(0, 7, 4, 0)
-        };
-        grid.Controls.Add(l, 0, row);
-        grid.Controls.Add(input, 1, row);
-    }
-
-    private Button MakeToolButton(string text)
-    {
-        Button b = new()
-        {
-            Text = text,
-            AutoSize = true,
-            Height = 36,
-            FlatStyle = FlatStyle.Flat,
-            BackColor = Color.FromArgb(234, 242, 255),
-            ForeColor = Color.FromArgb(52, 130, 255),
-            Font = new Font(Font, FontStyle.Bold),
-            Cursor = Cursors.Hand,
-            Margin = new Padding(0, 3, 8, 3),
-            Padding = new Padding(8, 0, 8, 0)
-        };
-        b.FlatAppearance.BorderSize = 0;
-        b.FlatAppearance.MouseOverBackColor = Color.FromArgb(220, 233, 255);
-        return b;
-    }
-
-    private Button MakePrimaryToolButton(string text)
-    {
-        Button b = MakeToolButton(text);
-        b.BackColor = Color.FromArgb(52, 130, 255);
-        b.ForeColor = Color.White;
-        b.FlatAppearance.MouseOverBackColor = Color.FromArgb(43, 111, 224);
-        return b;
-    }
-
-    private Button MakeSmallButton(string text)
-    {
-        Button b = new()
-        {
-            Text = text,
-            AutoSize = true,
-            Height = 30,
-            FlatStyle = FlatStyle.Flat,
-            BackColor = Color.White,
-            ForeColor = Color.FromArgb(52, 130, 255),
-            Font = new Font(Font, FontStyle.Bold),
-            Cursor = Cursors.Hand,
-            Padding = new Padding(6, 0, 6, 0)
-        };
-        b.FlatAppearance.BorderColor = Color.FromArgb(220, 232, 255);
-        b.FlatAppearance.BorderSize = 1;
-        return b;
+        if (rightScroll == null || rightLayout == null) return;
+        int w = Math.Max(340, rightScroll.ClientSize.Width - 28 - 16);
+        if (rightLayout.Width != w) rightLayout.Width = w;
     }
 
     protected override void OnShown(EventArgs e)
@@ -491,11 +772,12 @@ public sealed class MainForm : Form
         base.OnShown(e);
         try
         {
-            if (splitContainer != null && splitContainer.Width > 900)
+            if (splitContainer != null && splitContainer.Width > 1000)
                 splitContainer.SplitterDistance = Math.Max(splitContainer.Panel1MinSize,
-                    splitContainer.Width - 370);
+                    splitContainer.Width - 448);
         }
         catch { }
+        UpdateSidebarWidth();
         _ = InitWebViewAsync();
     }
 
@@ -520,6 +802,10 @@ public sealed class MainForm : Form
             core.WebMessageReceived += OnWebMessageReceived;
             core.NavigationStarting += OnNavigationStarting;
             core.NewWindowRequested += OnNewWindowRequested;
+            core.NavigationCompleted += async (_, _) =>
+            {
+                await RefreshAccountStateAsync();
+            };
             core.ProcessFailed += (_, args) =>
             {
                 try
@@ -533,12 +819,88 @@ public sealed class MainForm : Form
             core.Navigate(ChatUrl);
             SetTaskButtons();
             AppendLog("已打开抖音聊天页：请在页面内完成登录（登录状态会自动保存在本机）");
+            await RefreshAccountStateAsync();
         }
         catch (Exception ex)
         {
             webLoadingLabel.Text = "内嵌浏览器初始化失败：\n" + ex.Message
                 + "\n\n请确认系统已安装 Microsoft Edge WebView2 Runtime。";
             AppendLog("WebView2 初始化失败：" + ex.Message);
+        }
+    }
+
+    private async Task RefreshAccountStateAsync()
+    {
+        if (!webReady || webView == null || webView.IsDisposed || webView.CoreWebView2 == null) return;
+        try
+        {
+            var cookies = await webView.CoreWebView2.CookieManager.GetCookiesAsync("https://www.douyin.com");
+            bool logged = false;
+            foreach (CoreWebView2Cookie c in cookies)
+            {
+                if (c.Name == "sessionid" || c.Name == "sessionid_ss" || c.Name == "sid_tt")
+                {
+                    logged = true;
+                    break;
+                }
+            }
+            UpdateAccountState(logged);
+        }
+        catch
+        {
+            // 忽略读取 Cookie 失败，保持上一次状态
+        }
+    }
+
+    private void UpdateAccountState(bool logged)
+    {
+        if (InvokeRequired)
+        {
+            try { BeginInvoke(new Action<bool>(UpdateAccountState), logged); } catch { }
+            return;
+        }
+        if (accountStatusLabel != null)
+        {
+            accountStatusLabel.Text = logged ? "已登录 · 登录状态保存在本机" : "未登录 · 请在左侧内嵌网页登录";
+            accountStatusLabel.ForeColor = logged ? Theme.Green : Theme.Sub;
+        }
+        if (accountDot != null) SetDotColor(accountDot, logged ? Theme.Green : Theme.Warn);
+    }
+
+    private async Task LogoutAsync()
+    {
+        if (!webReady) return;
+        DialogResult confirm = MessageBox.Show(this,
+            "确定退出当前抖音账号吗？\n\n将清除本机保存的登录 Cookie、网页缓存与本地存储，然后重新打开抖音登录页，方便更换其他账号。",
+            "退出登录", MessageBoxButtons.YesNo, MessageBoxIcon.Question,
+            MessageBoxDefaultButton.Button2);
+        if (confirm != DialogResult.Yes) return;
+
+        if (taskRunning) StopTask("已退出登录，当前任务已中断");
+        btnLogout.Enabled = false;
+        statusLabel.Text = "正在退出登录并清理本机登录数据…";
+        try
+        {
+            CoreWebView2 core = webView.CoreWebView2;
+            core.CookieManager.DeleteAllCookies();
+            await core.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.AllProfile);
+            core.CookieManager.DeleteAllCookies();
+            try { await core.ExecuteScriptAsync("try{localStorage.clear();sessionStorage.clear();}catch(e){}"); } catch { }
+            UpdateAccountState(false);
+            AppendLog("已退出登录：已清除本机登录 Cookie 与网页缓存");
+            if (!webReady || webView.IsDisposed) return;
+            core.Navigate(ChatUrl);
+            statusLabel.Text = "已退出登录，请在左侧重新登录其他账号";
+        }
+        catch (Exception ex)
+        {
+            AppendLog("退出登录失败：" + ex.Message);
+            MessageBox.Show(this, "退出登录失败：\n\n" + ex.Message, "退出登录失败",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        finally
+        {
+            if (btnLogout != null) btnLogout.Enabled = webReady && !taskRunning;
         }
     }
 
@@ -634,17 +996,16 @@ public sealed class MainForm : Form
 
     private void ApplySettingsToUi()
     {
-        messageBox.Text = string.IsNullOrWhiteSpace(settings.MessageText) ? DefaultMessages : settings.MessageText;
+        messageInput.Box.Text = string.IsNullOrWhiteSpace(settings.MessageText) ? DefaultMessages : settings.MessageText;
         friendCountNum.Value = Math.Clamp(settings.FriendCount, 0, 100);
-        apiKeyBox.Text = settings.ApiKey ?? "";
-        apiUrlBox.Text = string.IsNullOrWhiteSpace(settings.ApiUrl) ? DefaultApiUrl : settings.ApiUrl;
-        apiModelBox.Text = string.IsNullOrWhiteSpace(settings.ApiModel) ? DefaultApiModel : settings.ApiModel;
-        autoCheck.Checked = settings.AutoEnabled;
-        int h = Math.Clamp(settings.Hour, 0, 23);
-        int m = Math.Clamp(settings.Minute, 0, 59);
-        timePicker.Value = new DateTime(DateTime.Today.Year, DateTime.Today.Month, DateTime.Today.Day, h, m, 0);
+        apiKeyInput.Box.Text = settings.ApiKey ?? "";
+        apiUrlInput.Box.Text = string.IsNullOrWhiteSpace(settings.ApiUrl) ? DefaultApiUrl : settings.ApiUrl;
+        apiModelInput.Box.Text = string.IsNullOrWhiteSpace(settings.ApiModel) ? DefaultApiModel : settings.ApiModel;
+        hourNum.Value = Math.Clamp(settings.Hour, 0, 23);
+        minuteNum.Value = Math.Clamp(settings.Minute, 0, 59);
         jitterNum.Value = Math.Clamp(settings.JitterMinutes, 0, 180);
-        if (autoCheck.Checked) ComputeNextRun();
+        autoToggle.Checked = settings.AutoEnabled;
+        if (autoToggle.Checked) ComputeNextRun();
         if (!string.IsNullOrWhiteSpace(settings.LastResult))
         {
             statusLabel.Text = "上次结果：" + settings.LastResult;
@@ -653,21 +1014,21 @@ public sealed class MainForm : Form
 
     private void SaveUiToSettings()
     {
-        settings.MessageText = messageBox.Text;
+        settings.MessageText = messageInput.Box.Text;
         settings.FriendCount = (int)friendCountNum.Value;
-        settings.ApiKey = apiKeyBox.Text.Trim();
-        settings.ApiUrl = apiUrlBox.Text.Trim();
-        settings.ApiModel = apiModelBox.Text.Trim();
-        settings.AutoEnabled = autoCheck.Checked;
-        settings.Hour = timePicker.Value.Hour;
-        settings.Minute = timePicker.Value.Minute;
+        settings.ApiKey = apiKeyInput.Box.Text.Trim();
+        settings.ApiUrl = apiUrlInput.Box.Text.Trim();
+        settings.ApiModel = apiModelInput.Box.Text.Trim();
+        settings.AutoEnabled = autoToggle.Checked;
+        settings.Hour = (int)hourNum.Value;
+        settings.Minute = (int)minuteNum.Value;
         settings.JitterMinutes = (int)jitterNum.Value;
     }
 
     private void ComputeNextRun()
     {
-        int h = timePicker.Value.Hour;
-        int m = timePicker.Value.Minute;
+        int h = (int)hourNum.Value;
+        int m = (int)minuteNum.Value;
         int jitter = (int)jitterNum.Value;
         int extra = jitter > 0 ? Random.Shared.Next(0, jitter + 1) : 0;
         DateTime candidate = DateTime.Today.AddHours(h).AddMinutes(m).AddMinutes(extra);
@@ -678,7 +1039,7 @@ public sealed class MainForm : Form
 
     private async Task OnScheduleTickAsync()
     {
-        if (!autoCheck.Checked || taskRunning || !webReady) return;
+        if (!autoToggle.Checked || taskRunning || !webReady) return;
         if (nextRun == DateTime.MinValue)
         {
             ComputeNextRun();
@@ -736,14 +1097,14 @@ public sealed class MainForm : Form
 
     private async Task<string> PickMessageAsync()
     {
-        string key = apiKeyBox.Text.Trim();
+        string key = apiKeyInput.Box.Text.Trim();
         if (key.Length > 0)
         {
             try
             {
-                string url = apiUrlBox.Text.Trim();
+                string url = apiUrlInput.Box.Text.Trim();
                 if (url.Length == 0) url = DefaultApiUrl;
-                string model = apiModelBox.Text.Trim();
+                string model = apiModelInput.Box.Text.Trim();
                 if (model.Length == 0) model = DefaultApiModel;
 
                 using HttpRequestMessage req = new(HttpMethod.Post, url);
@@ -782,7 +1143,7 @@ public sealed class MainForm : Form
                 AppendLog("AI 文案生成失败，回退本地文案：" + ex.Message);
             }
         }
-        return PickLocalMessage(messageBox.Text);
+        return PickLocalMessage(messageInput.Box.Text);
     }
 
     private static string PickLocalMessage(string raw)
@@ -849,6 +1210,7 @@ public sealed class MainForm : Form
     {
         if (btnStart != null) btnStart.Enabled = webReady && !taskRunning;
         if (btnStop != null) btnStop.Enabled = taskRunning;
+        if (btnLogout != null) btnLogout.Enabled = webReady && !taskRunning;
     }
 
     private async Task CheckUpdatesAsync()
@@ -991,23 +1353,10 @@ public sealed class MainForm : Form
 
     private static string CleanMarkdownForDialog(string body)
     {
-        if (string.IsNullOrWhiteSpace(body)) return "该版本暂无更新日志";
-        string text = body.Replace("\r\n", "\n").Replace("\r", "\n");
-        text = text.Replace("**", "").Replace("__", "");
-        string[] lines = text.Split('\n');
-        StringBuilder sb = new();
-        foreach (string raw in lines)
-        {
-            string line = raw.Trim();
-            if (line.Length == 0) continue;
-            if (line.StartsWith("### ")) line = "◆ " + line.Substring(4).Trim();
-            else if (line.StartsWith("## ")) line = "■ " + line.Substring(3).Trim();
-            else if (line.StartsWith("# ")) line = "▎ " + line.Substring(2).Trim();
-            else if (line.StartsWith("- ") || line.StartsWith("* ")) line = "• " + line.Substring(2).Trim();
-            sb.AppendLine(line);
-        }
-        string result = sb.ToString().Trim();
-        return result.Length > 800 ? result.Substring(0, 800) + "…" : result;
+        // 只保留 Windows 端与双端通用内容，并按纯文本格式化；不再在 800 字处截断。
+        string result = ReleaseNotesFilter.Filter(body);
+        if (result.Length == 0) return "该版本暂无 Windows 端更新内容";
+        return result.Length > 2400 ? result.Substring(0, 2400) + "…" : result;
     }
 
     private static bool IsNewerVersion(string latest, string current)
@@ -1074,6 +1423,100 @@ public sealed class MainForm : Form
         }
     }
 
+    private void ShowAboutDialog()
+    {
+        using Form dlg = new()
+        {
+            Text = "关于续火花助手",
+            ClientSize = new Size(470, 580),
+            BackColor = Theme.Bg,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            MaximizeBox = false,
+            MinimizeBox = false,
+            ShowInTaskbar = false,
+            StartPosition = FormStartPosition.CenterParent,
+            Font = Theme.UiFont(9F)
+        };
+        try { if (Icon != null) dlg.Icon = Icon; } catch { }
+
+        CardPanel hero = new()
+        {
+            Location = new Point(18, 18),
+            Size = new Size(434, 112),
+            CornerRadius = 20,
+            BackColor = Theme.HeroFill,
+            BorderColor = Theme.HeroBorder,
+            BorderWidth = 1
+        };
+        Label name = Ui.Label("续火花助手", 15F, Theme.Text, true, Theme.HeroFill);
+        name.Location = new Point(18, 15);
+        TagBadge ver = new("Windows 版 v" + AppVersion, Color.White, Theme.Primary)
+        {
+            Location = new Point(126, 17)
+        };
+        Label slogan = Ui.Label("让每一簇火花，都不缺席。", 10.5F, Theme.Text, true, Theme.HeroFill);
+        slogan.Location = new Point(18, 50);
+        Label desc = new()
+        {
+            Text = "在 Windows 上通过内嵌 Edge 浏览器登录抖音网页版，本地自动续火花。",
+            AutoSize = false,
+            Size = new Size(398, 34),
+            Font = Theme.UiFont(8.8F),
+            ForeColor = Theme.Sub,
+            BackColor = Theme.HeroFill,
+            Location = new Point(18, 76),
+            UseMnemonic = false
+        };
+        hero.Controls.Add(name);
+        hero.Controls.Add(ver);
+        hero.Controls.Add(slogan);
+        hero.Controls.Add(desc);
+
+        CardPanel body = new()
+        {
+            Location = new Point(18, 144),
+            Size = new Size(434, 358),
+            CornerRadius = 20,
+            BackColor = Theme.Card,
+            BorderColor = Theme.CardBorder,
+            BorderWidth = 1,
+            Padding = new Padding(18, 14, 18, 14)
+        };
+        Label bodyText = new()
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = false,
+            Font = Theme.UiFont(8.8F),
+            ForeColor = Color.FromArgb(75, 85, 99),
+            BackColor = Theme.Card,
+            UseMnemonic = false,
+            Text = "版本：v" + AppVersion + "（Android 与 Windows 同版本同步发布）\r\n\r\n"
+                 + "主要功能\r\n"
+                 + "• 本地识别一对一火花好友并自动发送问候，自动跳过群聊\r\n"
+                 + "• 多条本地文案轮换，可选 AI 文案（OpenAI / DeepSeek 兼容接口）\r\n"
+                 + "• 每日定时发送 + 随机延迟\r\n"
+                 + "• 应用内检查更新并下载 Windows 新版\r\n"
+                 + "• 退出登录 / 更换抖音账号\r\n"
+                 + "• 官网、QQ 交流群（" + QqGroup + "）、赞赏码入口\r\n\r\n"
+                 + "隐私与声明\r\n"
+                 + "登录状态、设置与 API Key 仅保存在本机，不收集、不上传用户数据。\r\n\r\n"
+                 + "本工具为个人学习与开源项目，与抖音、字节跳动及其关联公司无关；自动化操作第三方平台可能带来账号风控等风险。"
+        };
+        body.Controls.Add(bodyText);
+
+        UiButton ok = Ui.Button("知道了", UiButtonStyle.Primary, 38);
+        ok.AutoSize = false;
+        ok.Size = new Size(120, 38);
+        ok.Location = new Point((dlg.ClientSize.Width - 120) / 2, 520);
+        ok.CornerRadius = 19;
+        ok.Click += (_, _) => dlg.Close();
+
+        dlg.Controls.Add(hero);
+        dlg.Controls.Add(body);
+        dlg.Controls.Add(ok);
+        dlg.ShowDialog(this);
+    }
+
     private void ShowDonateDialog()
     {
         try
@@ -1097,7 +1540,7 @@ public sealed class MainForm : Form
                 MinimizeBox = false,
                 BackColor = Color.White,
                 ClientSize = new Size(380, 470),
-                Font = Font
+                Font = Theme.UiFont(9F)
             };
             PictureBox pic = new()
             {
@@ -1112,7 +1555,7 @@ public sealed class MainForm : Form
                 Dock = DockStyle.Bottom,
                 Height = 44,
                 TextAlign = ContentAlignment.MiddleCenter,
-                ForeColor = Color.FromArgb(122, 128, 138)
+                ForeColor = Theme.Sub
             };
             dlg.Controls.Add(pic);
             dlg.Controls.Add(tip);

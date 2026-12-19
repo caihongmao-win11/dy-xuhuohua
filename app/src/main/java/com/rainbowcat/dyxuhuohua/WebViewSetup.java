@@ -3,11 +3,14 @@ package com.rainbowcat.dyxuhuohua;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.webkit.CookieManager;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
+import android.webkit.WebStorage;
 import android.webkit.WebView;
 
 import java.io.ByteArrayInputStream;
@@ -20,6 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -302,6 +306,33 @@ public class WebViewSetup {
 
     public static void flushCookies() {
         try { CookieManager.getInstance().flush(); } catch (Throwable ignored) {}
+    }
+
+    /**
+     * 清除本机抖音网页版登录状态（Cookie、WebStorage），完成后在主线程回调。
+     * 用于设置页「退出登录 / 更换账号」。
+     */
+    public static void clearAllLoginData(final Runnable after) {
+        final Handler main = new Handler(Looper.getMainLooper());
+        final AtomicBoolean once = new AtomicBoolean(false);
+        final Runnable fire = new Runnable() {
+            @Override public void run() {
+                if (once.compareAndSet(false, true) && after != null) after.run();
+            }
+        };
+        try { WebStorage.getInstance().deleteAllData(); } catch (Throwable ignored) {}
+        try {
+            final CookieManager cm = CookieManager.getInstance();
+            cm.removeAllCookies(value -> {
+                try { cm.flush(); } catch (Throwable ignored) {}
+                main.post(fire);
+            });
+        } catch (Throwable t) {
+            Log.w("WebViewSetup", "clear cookies", t);
+            main.post(fire);
+            return;
+        }
+        main.postDelayed(fire, 1000L);
     }
 
     /**

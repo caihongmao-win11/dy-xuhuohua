@@ -78,6 +78,7 @@ public class MainActivity extends Activity {
     private View statusDot;
     private TextView loginStatusTv;
     private TextView loginHintTv;
+    private Button loginBtn;
     private TextView nextTimeTv;
     private TextView lastResultTv;
     private TextView overlayStateTv;
@@ -442,7 +443,7 @@ public class MainActivity extends Activity {
         actionLp.topMargin = dp(14);
         actionRow.setLayoutParams(actionLp);
 
-        Button loginBtn = makeButton("手机号登录抖音", true, 24);
+        loginBtn = makeButton("手机号登录抖音", true, 24);
         loginBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 startActivity(new Intent(MainActivity.this, DouyinWebActivity.class));
@@ -765,6 +766,9 @@ public class MainActivity extends Activity {
         settingsPage.setListener(new SettingsPage.Listener() {
             @Override public void onUpdateStateChanged(boolean hasUpdate, String latestTag) {
                 updateUpdateBanner(hasUpdate, latestTag);
+            }
+            @Override public void onLogoutRequested() {
+                refreshStatus();
             }
         });
         stage.addView(settingsScroll, new FrameLayout.LayoutParams(
@@ -1201,8 +1205,9 @@ public class MainActivity extends Activity {
         if (loginStatusTv == null) return;
         boolean logged = WebViewSetup.hasLoginCookie();
         loginStatusTv.setText(logged ? "已登录" : "未登录");
-        loginHintTv.setText(logged ? "登录状态已保存，可返回测试或手动进入聊天页"
+        loginHintTv.setText(logged ? "登录状态已保存，可在「设置 → 账号与登录」退出或更换账号"
                 : "点下方按钮用手机号和短信验证码登录，不再需要扫码");
+        if (loginBtn != null) loginBtn.setText(logged ? "切换账号" : "手机号登录抖音");
         if (statusDot != null) {
             statusDot.setBackground(rounded(logged ? C_GREEN : C_WARN, 6));
         }

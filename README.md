@@ -13,7 +13,7 @@
   <img alt="Android" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Windows" src="https://img.shields.io/badge/Windows-10%2F11%20x64-0078D6?logo=windows&logoColor=white">
   <img alt="Java" src="https://img.shields.io/badge/Java-17-orange?logo=openjdk&logoColor=white">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.3-3482FF">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.4-3482FF">
   <img alt="Package" src="https://img.shields.io/badge/package-com.rainbowcat.dyxuhuohua-555">
   <img alt="APK" src="https://img.shields.io/badge/APK-~180_KB-brightgreen">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-blue">
@@ -50,14 +50,16 @@ App 会自动回到聊天列表顶部，一页一页向下翻页扫描带火花�
 | 🕒 **每日定时 + 随机延迟** | 精确闹钟到点触发，支持 0–180 分钟随机延迟，开机 / 应用更新后自动恢复 |
 | 🔓 **锁屏直接执行** | 任务页显示在锁屏之上并自动亮屏，无需解锁即可完成任务 |
 | ✍️ **本地 / AI 双文案** | 本地备用文案随机抽取；可选 OpenAI 兼容接口生成文案，失败自动回退本地文案 |
-| 🎨 **HyperOS / MIUIX 风格** | 浅灰背景 + 大圆角卡片 + `#3482FF` 主题蓝，首页 / 登录页 / 任务页 / 设置页统一视觉 |
+| 🎨 **统一 HyperOS / MIUIX 风格** | Android 与 Windows 均为浅灰背景 + 大圆角卡片 + `#3482FF` 主题蓝 + 胶囊按钮；v1.4 Windows 界面整体重做，加入顶部工具栏、圆角输入框、自绘开关与分区卡片 |
+| 🚪 **双端退出登录 / 更换账号** | Android 设置页「账号与登录」与 Windows 侧栏「退出登录」均可清除本机登录 Cookie 与网页缓存，随后直接打开登录页更换其他抖音账号 |
+| 🖥️ **Windows 界面修复** | 修复 Windows 版右侧「说明与关于」按钮被裁剪、只露出一条边且调整窗口无效的问题，功能入口改为网格布局并完整显示 |
 | 🧭 **底部导航栏 + 设置页** | 首页 / 设置双入口；设置页集成关于软件、快速说明、官网、GitHub、作者信息、关闭按钮与更新日志 |
 | 💬 **QQ 交流群直达** | 设置页展示 QQ 交流群 `1138412014`，点击直接跳转 QQ 加群；未安装 QQ 时自动复制群号并提示手动搜索 |
 | ☕ **软件内赞赏码** | 设置页展示作者赞赏码，点击可放大查看；赞赏完全自愿，不影响任何功能使用 |
 | 🔄 **GitHub 更新检查 + 应用内更新** | 支持「每次打开软件检测更新」开关，也可手动检查；显示完整更新日志，发现新版本可**直接在应用内下载并安装 APK**，无需跳转发布页 |
-| 📜 **更新日志完整显示** | 设置页移除固定高度内嵌滚动区，完整展示 Release 更新日志并随页面统一滚动 |
+| 📜 **更新日志完整显示 + 按平台过滤** | 设置页完整展示 Release 更新日志并随页面统一滚动；Android / Windows 各自只显示本平台相关与双端通用内容，自动隐藏另一平台的条目与安装包，Windows 端不再在 800 字处截断 |
 | 🔔 **任务进度通知 / 超级岛** | 旧版 Android 使用普通进度通知；Android 16+ 在系统支持且允许时请求原生 Live Updates，可显示到超级岛，否则自动回退，不依赖小米开发者账号 |
-| 🖥️ **Windows 桌面版** | WinForms + WebView2 单文件版，内嵌浏览器登录、自动续火花、每日定时、AI 文案、应用内下载更新，与 Android 同仓库同版本发布 |
+| 🖥️ **Windows 桌面版** | WinForms + WebView2 单文件版，内嵌浏览器登录、自动续火花、每日定时、AI 文案、应用内下载更新、退出登录与重做后的 MIUIX 风格界面，与 Android 同仓库同版本发布 |
 | 🪶 **轻量无第三方依赖** | Android 端仅使用 Framework / WebView 与系统自带 `org.json`；Windows 端依赖 WebView2，单文件发布 |
 
 ---
@@ -67,7 +69,7 @@ App 会自动回到聊天列表顶部，一页一页向下翻页扫描带火花�
 | 页面 | 布局与作用 |
 | --- | --- |
 | **首页** | 底部导航「首页 / 设置」；顶部状态卡片（登录 / 定时 / 立刻测试）、自动识别与文案、自动任务、运行权限、最近一次任务与日志；底部固定「保存设置」 |
-| **设置页** | 顶部「关闭」按钮返回首页；包含版本更新卡片（检查更新 / 最新版本 / 更新日志 / 每次启动检测开关）、关于软件、快速使用说明、官网与使用说明入口、作者信息、QQ 交流群与赞赏支持 |
+| **设置页** | 顶部「关闭」按钮返回首页；包含版本更新卡片（检查更新 / 最新版本 / 更新日志 / 每次启动检测开关）、账号与登录（登录状态 / 退出登录）、关于软件、快速使用说明、官网与使用说明入口、作者信息、QQ 交流群与赞赏支持 |
 | **登录页** | 竖屏双卡片结构：上方说明与实时状态，下方手机号 / 获取验证码 / 验证码 / 登录表单；支持二次验证官方页面扫码与「重试加载」 |
 | **任务页** | 顶部状态栏 + 上方抖音桌面聊天页缩略实时预览 + 下方实时滚动运行日志；任务在锁屏上直接显示 |
 
@@ -84,14 +86,14 @@ App 会自动回到聊天列表顶部，一页一页向下翻页扫描带火花�
 
 **Android：**
 
-1. 下载 `dy-xuhuohua-v1.3.apk` 并传到 Android 手机（需允许「安装未知来源应用」）。
+1. 下载 `dy-xuhuohua-v1.4.apk` 并传到 Android 手机（需允许「安装未知来源应用」）。
 2. 项目包名为 `com.rainbowcat.dyxuhuohua`，与旧版 `com.rainbowcat.sparkkeeper` 是两个独立应用；如曾安装旧版，建议先卸载，避免桌面出现两个同名图标。
 3. 首次打开允许通知权限；后续可在应用内直接下载并安装新版本。
 
 **Windows：**
 
-1. 下载 `dy-xuhuohua-v1.3-windows-x64.exe`，双击运行（免安装单文件，需 Windows 10 1809+ / Windows 11 x64 与 Microsoft Edge WebView2 Runtime）。
-2. 在右侧内嵌浏览器中登录抖音网页版，登录状态会自动保存在本机，随后即可开始续火花。
+1. 下载 `dy-xuhuohua-v1.4-windows-x64.exe`，双击运行（免安装单文件，需 Windows 10 1809+ / Windows 11 x64 与 Microsoft Edge WebView2 Runtime）。
+2. 在左侧内嵌浏览器中登录抖音网页版，登录状态会自动保存在本机，随后即可开始续火花；侧栏会实时显示是否已登录，点击「退出登录」可清除本机登录状态并更换账号。
 
 ### 2. 登录抖音
 
@@ -224,7 +226,7 @@ sequenceDiagram
 - **桌面视口伪装**：Android WebView 即使使用桌面 UA，`navigator.userAgentData.mobile` 仍可能为 `true`，导致抖音网页版只渲染移动端「抖音聊天」骨架屏。`WebViewSetup` 拦截 `www.douyin.com` 主文档并注入伪装脚本（`userAgentData.mobile=false`、`platform=Windows`），关闭 wide viewport / overview 缩放，按约 1000×480 CSS 像素桌面视口布局。
 - **流程兜底**：`/chat` 页面 8 秒未出现登录弹窗时自动切换到官方首页点击「登录」；页面加载失败显示「登录页加载失败」和「重试加载」；发送验证码与登录分别有超时保护；发送验证码按钮 60 秒倒计时后可重发；修改手机号自动重置已发送状态。
 - **二次身份验证**：短信登录后若抖音要求刷脸 / 原设备扫码，App 自动打开官方验证页展示二维码；可用另一台手机扫码，或同一台手机截图后从抖音「扫一扫 → 相册」选择截图继续验证。
-- **登录状态**：通过本机 Cookie（`sessionid` / `sessionid_ss` / `sid_tt`）判断登录成功并自动返回；已登录时支持「重新登录」清除本机 Cookie 后切换账号。
+- **登录状态**：通过本机 Cookie（`sessionid` / `sessionid_ss` / `sid_tt`）判断登录成功并自动返回；已登录时首页登录按钮显示「切换账号」，也可在设置页「账号与登录」点击「退出登录」清除本机登录 Cookie 与网页缓存后更换其他账号。
 
 ---
 
@@ -256,11 +258,11 @@ sequenceDiagram
 - **应用名**：续火花助手
 - **项目名 / 仓库名**：`dy-xuhuohua`
 - **包名**：`com.rainbowcat.dyxuhuohua`
-- **版本**：v1.3（Android `versionCode=4` / `versionName=1.3`；Windows v1.3）
+- **版本**：v1.4（Android `versionCode=5` / `versionName=1.4`；Windows v1.4）
 - **最低系统**：Android 8.0（API 26）；Windows 10 1809+ / Windows 11 x64
 - **目标 SDK**：Android 14（API 34）
 - **APK 大小**：约 180 KB（含多密度图标与矢量图标，无第三方 SDK）
-- **Windows 安装包**：`dy-xuhuohua-v1.3-windows-x64.exe`（自包含单文件版，约 70 MB，需 WebView2 Runtime）
+- **Windows 安装包**：`dy-xuhuohua-v1.4-windows-x64.exe`（自包含单文件版，约 70 MB，需 WebView2 Runtime）
 - **签名状态**：Android 已使用 APK Signature Scheme v2 签名，与 v1.2 保持同一签名，可直接覆盖升级
 
 > 与旧版 `com.rainbowcat.sparkkeeper` 是两个独立应用；升级安装新包后需要重新用手机号验证码登录一次。
@@ -283,7 +285,7 @@ sequenceDiagram
 
 ```powershell
 .\windows\build.ps1
-# 产物：dist/dy-xuhuohua-v1.3-windows-x64.exe
+# 产物：dist/dy-xuhuohua-v1.4-windows-x64.exe
 ```
 
 ---
@@ -296,7 +298,9 @@ dy-xuhuohua/
 │   └── spark_web.js                    # Android / Windows 共用自动识别与发送脚本
 ├── windows/
 │   ├── DyXuhuohua.Windows.csproj       # WinForms + WebView2 项目
-│   ├── MainForm.cs                     # 内嵌浏览器、任务、定时、更新与设置界面
+│   ├── MainForm.cs                     # 内嵌浏览器、任务、定时、更新与 MIUIX 风格设置界面
+│   ├── UiControls.cs                   # HyperOS / MIUIX 风格自绘控件（圆角卡片、胶囊按钮、开关等）
+│   ├── ReleaseNotesFilter.cs           # Windows 更新日志平台过滤与 Markdown 纯文本整理
 │   ├── AppSettings.cs                  # 本机设置持久化
 │   ├── Program.cs                      # 入口与崩溃日志
 │   ├── build.ps1                       # Windows 单文件发布脚本
@@ -311,6 +315,7 @@ dy-xuhuohua/
 │       │   ├── MainActivity.java        # 首页、底部导航与权限引导
 │       │   ├── SettingsPage.java        # 设置页：关于、说明、官网、作者、QQ 群、赞赏与完整更新日志
 │       │   ├── UpdateChecker.java       # GitHub Releases 更新检查、APK 资源解析、Atom 备用源
+│       │   ├── ReleaseNotesFilter.java  # Android 更新日志平台过滤与 Markdown 纯文本整理
 │       │   ├── UpdateDownloader.java    # 应用内 APK 下载与进度回调
 │       │   ├── UpdateInstaller.java     # 安装器 Intent 与未知来源授权
 │       │   ├── UpdateFileProvider.java  # 更新 APK 只读 ContentProvider
@@ -345,7 +350,7 @@ dy-xuhuohua/
 | 模块 | 文件 | 职责 |
 | --- | --- | --- |
 | 界面与配置 | `MainActivity.java` | 首页、底部导航、权限引导、登录状态 / 定时状态与日志展示 |
-| 设置与更新 | `SettingsPage.java` / `UpdateChecker.java` / `UpdateDownloader.java` / `UpdateInstaller.java` / `UpdateFileProvider.java` | 设置页、完整更新日志、应用内下载与安装 APK、检查更新 |
+| 设置与更新 | `SettingsPage.java` / `UpdateChecker.java` / `ReleaseNotesFilter.java` / `UpdateDownloader.java` / `UpdateInstaller.java` / `UpdateFileProvider.java` | 设置页、按平台过滤的完整更新日志、应用内下载与安装 APK、检查更新 |
 | 手机号登录 | `DouyinWebActivity.java` | MIUIX 竖屏登录页：手机号 / 验证码输入、状态机、轮询 Cookie |
 | 官方弹窗控制 | `assets/sms_login.js` | 切换「验证码登录」标签、写入手机号 / 验证码、点击获取验证码 / 登录 |
 | 定时任务页 | `WebTaskActivity.java` | 锁屏显示的任务 Activity：加载 `/chat`、注入脚本、准备文案、超时与结果处理 |

@@ -84,9 +84,9 @@ public class UpdateChecker {
     public static String currentVersionName(Context ctx) {
         try {
             PackageInfo info = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
-            return info.versionName == null ? "1.3" : info.versionName;
+            return info.versionName == null ? "1.4" : info.versionName;
         } catch (Throwable t) {
-            return "1.3";
+            return "1.4";
         }
     }
 
@@ -96,7 +96,7 @@ public class UpdateChecker {
             if (android.os.Build.VERSION.SDK_INT >= 28) return (int) info.getLongVersionCode();
             return info.versionCode;
         } catch (Throwable t) {
-            return 4;
+            return 5;
         }
     }
 
@@ -279,6 +279,7 @@ public class UpdateChecker {
         if (html == null) return "";
         String text = html.replace("\r\n", "\n").replace("\r", "\n");
         text = text.replaceAll("(?i)<br\\s*/?>", "\n");
+        text = text.replaceAll("(?i)<li[^>]*>", "\n- ");
         text = text.replaceAll("(?i)</(p|div|li|h[1-6])>", "\n");
         text = text.replaceAll("(?s)<[^>]+>", "");
         text = text.replace("&nbsp;", " ")
@@ -371,31 +372,8 @@ public class UpdateChecker {
         return s;
     }
 
-    /** 把 GitHub Release 的 Markdown 正文整理成适合手机阅读的纯文本。 */
+    /** 把 GitHub Release 的 Markdown 正文整理成适合手机阅读的纯文本（仅显示 Android 端与双端通用内容）。 */
     public static String cleanReleaseNotes(String body) {
-        if (body == null) return "";
-        String text = body.replace("\r\n", "\n").replace("\r", "\n");
-        text = text.replace("**", "").replace("__", "");
-        text = text.replaceAll("!\\[[^\\]]*\\]\\([^)]*\\)", "");
-        text = text.replaceAll("\\[([^\\]]+)\\]\\(([^)]+)\\)", "$1");
-        String[] lines = text.split("\n", -1);
-        StringBuilder sb = new StringBuilder();
-        boolean lastBlank = false;
-        for (String raw : lines) {
-            String line = raw.trim();
-            if (line.length() == 0) {
-                if (!lastBlank && sb.length() > 0) sb.append('\n');
-                lastBlank = true;
-                continue;
-            }
-            if (line.startsWith("### ")) line = "◆ " + line.substring(4).trim();
-            else if (line.startsWith("## ")) line = "■ " + line.substring(3).trim();
-            else if (line.startsWith("# ")) line = "▎ " + line.substring(2).trim();
-            else if (line.startsWith("- ") || line.startsWith("* ")) line = "• " + line.substring(2).trim();
-            else if (line.matches("^\\d+\\.\\s+.*")) line = line.replaceFirst("^\\d+\\.\\s+", "· ");
-            sb.append(line).append('\n');
-            lastBlank = false;
-        }
-        return sb.toString().trim();
+        return ReleaseNotesFilter.filter(body, false);
     }
 }
