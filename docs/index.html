@@ -3,7 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="canonical" href="https://dy-xuhuohua.chm666.top/">
 <title>dy-xuhuohua · 续火花助手 — 免无障碍的 Android 自动续火花工具</title>
 <meta name="description" content="dy-xuhuohua（续火花助手）是一款运行在 Android 上的本地自动化工具：免无障碍、App 内验证码登录、自动识别火花好友、跳过群聊、每日定时与锁屏执行。">
 <meta name="theme-color" content="#07080c">
@@ -59,6 +58,7 @@ button{font-family:inherit}
 .icon{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 .flame-icon{width:1em;height:1em;display:block}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.nowrap{white-space:nowrap}
 .skip-link{
   position:fixed;top:-60px;left:16px;z-index:1000;
   padding:10px 16px;border-radius:10px;background:#fff;color:#08090d;
@@ -172,10 +172,10 @@ button{font-family:inherit}
 .hero{position:relative;padding:150px 0 88px;min-height:860px;display:flex;align-items:center}
 .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
 .eyebrow{
-  display:inline-flex;align-items:center;gap:9px;
+  display:inline-flex;align-items:center;flex-wrap:wrap;gap:7px 9px;max-width:100%;
   padding:7px 13px;border-radius:999px;
   border:1px solid rgba(255,170,70,.25);background:rgba(255,138,31,.075);
-  color:#ffd096;font-size:12px;letter-spacing:.04em;
+  color:#ffd096;font-size:12px;line-height:1.45;letter-spacing:.04em;
 }
 .pulse-dot{width:7px;height:7px;border-radius:50%;background:var(--flame-2);box-shadow:0 0 0 4px rgba(255,179,64,.14);animation:pulseDot 2.4s ease-in-out infinite}
 @keyframes pulseDot{0%,100%{opacity:.65;transform:scale(.92)}50%{opacity:1;transform:scale(1.12)}}
@@ -277,7 +277,8 @@ button{font-family:inherit}
 .mock-mini-icon{width:24px;height:24px;border-radius:8px;background:#eef4ff;color:#2f72f4;display:grid;place-items:center;flex-shrink:0;font-size:13px}
 .mock-mini-icon.orange{background:#fff4e4;color:#f08317}
 .mock-mini-txt{display:flex;flex-direction:column;gap:3px;min-width:0}
-.mock-mini strong{font-size:9.5px;font-weight:750;color:#1a2233;line-height:1}
+.mock-mini strong{font-size:9.5px;font-weight:750;color:#1a2233;line-height:1.1;white-space:nowrap}
+.mock-mini-txt small{font-size:8px;color:#7b8496;white-space:nowrap}
 .mock-switch{margin-left:auto;width:22px;height:12px;border-radius:999px;background:#3d7ef7;position:relative;flex-shrink:0}
 .mock-switch::after{content:"";position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:50%;background:#fff}
 .mock-panel{background:#fff;border-radius:17px;padding:11px 12px 12px;box-shadow:0 3px 12px rgba(20,30,60,.055);flex:1}
@@ -318,7 +319,7 @@ button{font-family:inherit}
 .stats-grid{display:grid;grid-template-columns:repeat(4,1fr)}
 .stat{padding:25px 24px;border-left:1px solid var(--line)}
 .stat:first-child{border-left:0}
-.stat strong{display:block;font-size:29px;line-height:1.15;letter-spacing:-.03em;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}
+.stat strong{display:block;font-size:29px;line-height:1.15;letter-spacing:-.03em;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
 .stat strong small{font-size:11.5px;font-weight:600;letter-spacing:.02em;color:var(--flame-2);margin-left:3px}
 .stat span{display:block;margin-top:7px;color:var(--muted-2);font-size:12px;line-height:1.5}
 
@@ -359,6 +360,7 @@ button{font-family:inherit}
 .feature-card:hover::before{opacity:1}
 .feature-card.wide{grid-column:span 7;display:grid;grid-template-columns:1.06fr .94fr;gap:24px;align-items:center}
 .feature-card.medium{grid-column:span 5}
+.feature-card.half{grid-column:span 6}
 .feature-card .f-icon{
   width:42px;height:42px;border-radius:13px;display:grid;place-items:center;
   background:rgba(255,138,31,.1);border:1px solid rgba(255,138,31,.2);color:var(--flame-2);
@@ -382,10 +384,10 @@ button{font-family:inherit}
 .avatar-a{background:linear-gradient(135deg,#ffb347,#ff6a3d)}
 .avatar-b{background:linear-gradient(135deg,#5b9dff,#3f6df0)}
 .avatar-c{background:linear-gradient(135deg,#7d8799,#555e6e)}
-.scan-meta{display:flex;flex-direction:column;min-width:0;gap:1px;line-height:1.35}
+.scan-meta{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;gap:1px;line-height:1.35}
 .scan-meta strong{font-size:11.5px;font-weight:650;color:#eef1f6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.scan-meta span{font-size:9.5px;color:var(--muted-2)}
-.streak{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:10px;color:#ffc46b;white-space:nowrap}
+.scan-meta span{font-size:9.5px;color:var(--muted-2);line-height:1.4}
+.streak{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:10px;color:#ffc46b;white-space:nowrap;flex-shrink:0}
 .streak .flame-icon{width:12px;height:12px}
 .scan-row.skipped{opacity:.5}
 .scan-row.skipped .scan-meta strong{text-decoration:line-through;color:#b6becb}
@@ -420,11 +422,12 @@ button{font-family:inherit}
 .terminal-dots{display:flex;gap:6px}
 .terminal-dots i{width:9px;height:9px;border-radius:50%;background:#3a3f4b}
 .terminal-dots i:nth-child(1){background:#ff6258}.terminal-dots i:nth-child(2){background:#ffbd2e}.terminal-dots i:nth-child(3){background:#28c840}
-.terminal-title{margin-left:6px;font-family:var(--mono);font-size:11px;color:var(--muted-2);letter-spacing:.02em}
+.terminal-title{margin-left:6px;min-width:0;font-family:var(--mono);font-size:11px;color:var(--muted-2);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .terminal-live{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;color:#7f8a9c}
 .terminal-live i{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(61,220,151,.8)}
 .terminal-body{padding:20px 18px 22px;font-family:var(--mono);font-size:12.5px;line-height:1.95;color:#c7cfde;overflow-x:auto}
 .t-line{display:flex;gap:12px;white-space:nowrap}
+.t-line > span:last-child{min-width:0;overflow-wrap:anywhere}
 .t-time{color:#586274;flex-shrink:0}
 .t-ok{color:#58dfa9}.t-warn{color:#ffc46b}.t-blue{color:#7faaff}.t-dim{color:#727d90}
 .t-cursor{display:inline-block;width:7px;height:14px;background:var(--flame-2);vertical-align:-2px;margin-left:3px;animation:blink 1.1s steps(2,start) infinite}
@@ -512,7 +515,7 @@ button{font-family:inherit}
 .faq-a{max-height:0;overflow:hidden;transition:max-height .36s ease}
 .faq-a-inner{padding:0 21px 20px 21px;color:var(--muted);font-size:14px;line-height:1.88}
 .faq-a-inner p{margin:0}
-.faq-a-inner code{font-family:var(--mono);font-size:12.5px;color:#ffd08a;background:rgba(255,138,31,.1);padding:1px 5px;border-radius:5px}
+.faq-a-inner code{font-family:var(--mono);font-size:12.5px;color:#ffd08a;background:rgba(255,138,31,.1);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
 
 /* Disclaimer */
 .disclaimer-card{
@@ -656,10 +659,10 @@ body.modal-open{overflow:hidden}
 .to-top .icon{transform:rotate(-90deg)}
 .toast{
   position:fixed;left:50%;bottom:28px;z-index:200;transform:translate(-50%,16px);
-  padding:10px 16px;border-radius:11px;background:rgba(18,21,30,.95);color:#fff;
+  max-width:calc(100vw - 32px);padding:10px 16px;border-radius:11px;background:rgba(18,21,30,.95);color:#fff;
   border:1px solid var(--line-strong);font-size:12.5px;box-shadow:0 16px 40px rgba(0,0,0,.45);
   opacity:0;visibility:hidden;transition:opacity .25s,transform .25s,visibility .25s;pointer-events:none;
-  white-space:nowrap;
+  white-space:nowrap;text-align:center;
 }
 .toast.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
 
@@ -685,7 +688,7 @@ body.modal-open{overflow:hidden}
   .hero{padding-top:128px;min-height:auto}
   .hero-copy{max-width:760px}
   .hero-stage{min-height:610px}
-  .feature-card,.feature-card.wide,.feature-card.medium{grid-column:span 6}
+  .feature-card,.feature-card.wide,.feature-card.medium,.feature-card.half{grid-column:span 6}
   .feature-card.wide{display:block}
   .scan-mock{margin-top:20px}
   .workflow-grid{grid-template-columns:1fr;gap:34px}
@@ -716,83 +719,138 @@ body.modal-open{overflow:hidden}
   .terminal{transform:none}
 }
 @media (max-width:680px){
-  .container{width:min(100% - 32px,var(--container))}
-  .nav-shell{height:64px}
+  html{scroll-padding-top:78px}
+  .container{width:min(100% - 28px,var(--container))}
+  .nav-shell{height:62px;gap:8px}
+  .brand{gap:8px}
+  .brand-mark{width:34px;height:34px;border-radius:10px}
+  .brand-mark .flame-icon{width:27px;height:27px}
+  .brand-text strong{font-size:14px}
   .brand-text span{display:none}
+  .nav-actions{gap:6px}
   .nav-github{display:none}
-  .nav-qq{padding:7px 9px;font-size:11.5px}
+  .nav-cta{display:none}
+  .nav-qq{padding:7px 8px;gap:5px;font-size:10.5px}
+  .nav-qq .icon{font-size:13px}
   .nav-qq span{display:inline}
-  .nav-cta{padding:8px 12px;font-size:12px}
-  .nav{top:60px}
-  .hero{padding:112px 0 64px}
-  .hero h1{font-size:clamp(43px,12.5vw,60px);letter-spacing:-.04em}
-  .hero-lede{font-size:15.5px;margin-top:20px}
-  .hero-actions{gap:10px;margin-top:28px}
-  .btn{min-height:48px;padding:0 18px;font-size:14px}
-  .hero-link{width:100%;padding-left:4px;margin-top:2px}
-  .hero-stage{min-height:570px;margin-top:12px}
-  .stage-glow{width:360px;height:360px}
-  .stage-ring{width:350px;height:350px}
-  .stage-ring::before{inset:-28px}
-  .phone{width:282px;border-radius:44px;padding:8px}
+  .menu-toggle{width:36px;height:36px;border-radius:10px}
+  .nav{top:58px;padding:8px;border-radius:16px}
+  .nav a{padding:11px 13px;font-size:14.5px}
+  .hero{padding:100px 0 58px}
+  .eyebrow{font-size:10.5px;padding:6px 10px;gap:5px 7px;letter-spacing:.02em}
+  .hero h1{font-size:clamp(40px,12vw,56px);letter-spacing:-.04em}
+  .hero-lede{font-size:15px;line-height:1.82;margin-top:18px}
+  .hero-actions{gap:10px;margin-top:26px}
+  .btn{min-height:48px;padding:11px 18px;font-size:14px;line-height:1.35;white-space:normal;text-align:center}
+  .hero-actions .btn{flex:1 1 132px;white-space:nowrap}
+  .hero-link{width:100%;padding-left:4px;margin-top:0}
+  .hero-meta{gap:6px 12px;margin-top:24px;font-size:12px}
+  .hero-meta i{display:none}
+  .hero-stage{min-height:0;margin-top:8px;padding:46px 0 48px}
+  .stage-glow{width:min(340px,86vw);height:min(340px,86vw)}
+  .stage-ring{width:min(330px,78vw);height:min(330px,78vw)}
+  .stage-ring::before{inset:-18px}
+  .phone{width:282px;max-width:100%;border-radius:44px;padding:8px}
   .phone::before{top:18px;width:70px;height:19px}
-  .phone-screen{border-radius:37px;min-height:582px;padding:10px 11px 14px;gap:9px}
+  .phone-screen{border-radius:37px;min-height:574px;padding:10px 11px 14px;gap:9px}
   .mock-big strong{font-size:36px}
   .float-card{padding:9px 10px;gap:7px;border-radius:13px}
   .float-icon{width:26px;height:26px;font-size:13px}
   .float-card strong{font-size:10px}
   .float-card span{font-size:8.5px}
-  .float-a{top:34px;left:0}
-  .float-b{bottom:36px;right:0}
+  .float-a{top:0;left:0}
+  .float-b{bottom:0;right:0}
   .float-c{display:none}
   .stats-grid{grid-template-columns:1fr 1fr}
-  .stat{padding:20px 16px}
-  .stat strong{font-size:25px}
+  .stat{padding:18px 14px}
+  .stat strong{font-size:23px}
   .stat span{font-size:11px}
-  .section{padding:74px 0}
-  .section-head{margin-bottom:34px}
-  .section-head p{font-size:14.5px}
+  .section{padding:68px 0}
+  .section-head{margin-bottom:30px}
+  .section-head h2{font-size:clamp(29px,8.4vw,38px)}
+  .section-head p{font-size:14px;line-height:1.8;margin-top:14px}
   .features-grid{grid-template-columns:1fr;gap:12px}
-  .feature-card,.feature-card.wide,.feature-card.medium{grid-column:auto;padding:22px}
-  .feature-card h3{font-size:18.5px}
-  .feature-card p{font-size:13.5px}
-  .f-index{top:21px;right:21px}
-  .workflow-grid{gap:26px}
-  .terminal-body{font-size:11px;padding:16px 13px}
-  .t-line{gap:8px;white-space:normal}
+  .feature-card,.feature-card.wide,.feature-card.medium,.feature-card.half{grid-column:auto;padding:20px 18px}
+  .feature-card h3{font-size:18px}
+  .feature-card p{font-size:13.5px;line-height:1.78}
+  .f-index{top:19px;right:18px;font-size:9.5px;letter-spacing:.08em}
+  .scan-mock{margin-top:16px;padding:7px}
+  .scan-row{gap:7px;padding:8px 6px}
+  .flow-pills{gap:6px;margin-top:18px}
+  .flow-pills .pill{padding:6px 8px;font-size:10.5px}
+  .flow-pills .sep{width:8px}
+  .workflow-grid{gap:24px}
+  .ws-list{margin-top:26px}
+  .ws-item{gap:12px;padding:15px 0}
+  .terminal-bar{gap:8px;padding:11px 12px}
+  .terminal-title{font-size:10px}
+  .terminal-body{font-size:10.5px;line-height:1.8;padding:14px 12px}
+  .t-line{gap:8px;white-space:normal;align-items:flex-start}
   .t-time{flex-shrink:0}
   .steps-grid{gap:12px}
-  .step-card{padding:23px}
-  .download-card{padding:26px 20px;border-radius:24px}
-  .support-card{padding:26px 20px;border-radius:24px;gap:26px}
-  .support-copy > p{font-size:14px}
-  .support-actions{gap:10px}
-  .support-community{flex-wrap:wrap;gap:10px}
-  .support-community-actions{margin-left:auto}
-  .support-qr{width:min(100%,230px)}
-  .modal{padding:16px}
-  .modal-panel{padding:26px 18px 22px;border-radius:22px}
-  .modal-panel h3{font-size:23px}
-  .download-copy p{font-size:14px}
-  .spec-panel{padding:17px}
-  .clone-box{font-size:10.5px}
+  .step-card{padding:20px 18px}
+  .step-top{margin-bottom:18px}
+  .quick-actions,.download-actions,.support-actions{gap:10px;margin-top:24px}
+  .quick-actions .btn,.download-actions .btn,.support-actions .btn{width:100%;flex:1 1 100%}
+  .quick-note{font-size:12px;line-height:1.7;margin-top:14px}
+  .download-card{padding:24px 18px;border-radius:24px}
+  .download-copy h2,.support-copy h2,.disclaimer-copy h2{font-size:clamp(27px,7.8vw,34px)}
+  .download-copy p{font-size:14px;line-height:1.8}
+  .release-bullets{gap:7px;margin-top:16px}
+  .release-bullets span{font-size:11px;padding:5px 8px}
+  .clone-box{align-items:flex-start;margin-top:18px;padding:10px 10px 10px 12px}
+  .clone-box code{white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.55}
+  .copy-btn{padding:6px 8px}
   .copy-btn span{display:none}
-  .faq-q{padding:17px 16px;font-size:14px}
-  .faq-a-inner{padding:0 16px 17px;font-size:13.5px}
-  .disclaimer-card{padding:26px 20px;border-radius:24px}
-  .disclaimer-grid{grid-template-columns:1fr;margin-top:24px}
-  .disclaimer-item{padding:15px}
-  .disclaimer-foot{align-items:flex-start;flex-direction:column}
-  .footer-grid{grid-template-columns:1fr 1fr}
+  .spec-panel{padding:16px 14px}
+  .spec-head{gap:8px;padding-bottom:12px}
+  .spec-row{gap:10px;padding:9px 0;font-size:12px}
+  .spec-row strong{font-size:10.5px}
+  .faq-list{margin-top:32px}
+  .faq-q{padding:16px 14px;gap:12px;font-size:13.5px}
+  .faq-q .q-text{gap:8px;min-width:0}
+  .faq-a-inner{padding:0 14px 16px;font-size:13px}
+  .support-section{padding-top:68px}
+  .support-card{padding:24px 18px;border-radius:24px;gap:24px}
+  .support-copy > p{font-size:14px;line-height:1.8}
+  .support-points{gap:7px;margin-top:16px}
+  .support-points span{font-size:11px;padding:5px 8px}
+  .support-qr{width:min(100%,220px)}
+  .modal{padding:12px}
+  .modal-panel{max-height:calc(100dvh - 24px);padding:24px 16px 20px;border-radius:22px}
+  .modal-panel h3{font-size:22px}
+  .modal-qr{margin-top:16px;padding:8px}
+  .disclaimer-card{padding:24px 18px;border-radius:24px}
+  .disclaimer-grid{grid-template-columns:1fr;margin-top:22px}
+  .disclaimer-item{padding:15px 14px}
+  .disclaimer-foot{align-items:flex-start;flex-direction:column;gap:10px}
+  .site-footer{padding:44px 0 24px}
+  .footer-grid{grid-template-columns:1fr 1fr;gap:24px 18px}
   .footer-col:first-of-type{grid-column:auto}
-  .footer-bottom{flex-direction:column;gap:6px}
+  .footer-brand p{font-size:12.5px}
+  .footer-bottom{flex-direction:column;gap:6px;margin-top:28px}
   .to-top{right:14px;bottom:16px;width:38px;height:38px}
+  .toast{white-space:normal;line-height:1.5}
 }
 @media (max-width:380px){
-  .hero h1{font-size:40px}
-  .phone{width:264px}
+  .container{width:min(100% - 24px,var(--container))}
+  .brand-text strong{font-size:13.5px}
+  .nav-qq{padding:6px 7px;font-size:10px}
+  .hero h1{font-size:38px}
+  .eyebrow{font-size:10px}
+  .phone{width:258px}
+  .phone-screen{min-height:566px}
+  .mock-mini{padding:8px 7px;gap:5px}
+  .mock-mini-icon{width:22px;height:22px;font-size:12px}
+  .mock-mini strong{font-size:8.5px}
+  .mock-mini-txt small{font-size:6.5px}
+  .mock-switch{width:18px;height:10px}
+  .mock-switch::after{width:7px;height:7px}
   .float-a{left:0}.float-b{right:0}
-  .nav-cta{display:none}
+  .stat{padding:16px 12px}
+  .stat strong{font-size:21px}
+  .spec-row{flex-direction:column;gap:2px}
+  .spec-row strong{text-align:left}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
@@ -933,12 +991,12 @@ body.modal-open{overflow:hidden}
             <div class="mock-grid2">
               <div class="mock-mini">
                 <span class="mock-mini-icon"><svg class="icon"><use href="#i-clock"></use></svg></span>
-                <span class="mock-mini-txt"><strong>自动发送</strong><small style="font-size:8px;color:#7b8496">每日定时</small></span>
+                <span class="mock-mini-txt"><strong>自动发送</strong><small>每日定时</small></span>
                 <span class="mock-switch" aria-hidden="true"></span>
               </div>
               <div class="mock-mini">
                 <span class="mock-mini-icon orange"><svg class="icon"><use href="#i-shield"></use></svg></span>
-                <span class="mock-mini-txt"><strong>跳过群聊</strong><small style="font-size:8px;color:#7b8496">安全过滤</small></span>
+                <span class="mock-mini-txt"><strong>跳过群聊</strong><small>安全过滤</small></span>
                 <span class="mock-switch" aria-hidden="true"></span>
               </div>
             </div>
@@ -1063,7 +1121,7 @@ body.modal-open{overflow:hidden}
           <p>Android 与 Windows 都支持「跟随系统 / 浅色 / 深色」三种主题，在设置里一键切换；应用图标改为圆角设计，Android 简介页火苗抠成透明底，深色下不再突兀。</p>
         </article>
 
-        <article class="feature-card reveal" style="grid-column:span 5">
+        <article class="feature-card medium reveal">
           <div class="f-index">09 / IN-APP UPDATE</div>
           <div class="f-icon blue"><svg class="icon"><use href="#i-download"></use></svg></div>
           <h3>应用内直接下载更新</h3>
@@ -1096,14 +1154,14 @@ body.modal-open{overflow:hidden}
           </div>
         </article>
 
-        <article class="feature-card reveal" style="grid-column:span 6">
+        <article class="feature-card half reveal">
           <div class="f-index">11 / LIQUID GLASS</div>
           <div class="f-icon blue"><svg class="icon"><use href="#i-sparkles"></use></svg></div>
           <h3>液态玻璃导航</h3>
           <p>Android 端使用原生 View 自研液态玻璃底部导航栏：胶囊底栏、背景模糊与折射（Android 13+ AGSL，低版本磨砂降级）、液滴指示器滑动回弹、边缘高光与按压形变；设置中带独立开关，关闭后回退 HyperOS / MIUIX 底栏。</p>
         </article>
 
-        <article class="feature-card reveal" style="grid-column:span 6">
+        <article class="feature-card half reveal">
           <div class="f-index">12 / RELIABLE SCHEDULE</div>
           <div class="f-icon"><svg class="icon"><use href="#i-clock"></use></svg></div>
           <h3>开机自启与后台定时更可靠</h3>
@@ -1179,7 +1237,7 @@ body.modal-open{overflow:hidden}
             <span class="step-icon"><svg class="icon"><use href="#i-download"></use></svg></span>
           </div>
           <h3>安装并登录</h3>
-          <p>从 GitHub Releases 下载 v1.5 APK 安装到 Android 8.0+ 手机，或下载 Windows 单文件 exe 在 Windows 10/11 x64 运行；Android 输入手机号与短信验证码登录，Windows 在内嵌 Edge 浏览器中登录抖音网页版。首次打开可在设置中选择深色模式与液态玻璃导航栏；需要更换账号时，可在 Android 设置页「账号与登录」或 Windows 侧栏「退出登录」清除本机登录状态。</p>
+          <p>从夸克网盘下载 v1.5 APK 安装到 Android 8.0+ 手机，或下载 Windows 单文件 exe 在 Windows 10/11 x64 运行；Android 输入手机号与短信验证码登录，Windows 在内嵌 Edge 浏览器中登录抖音网页版。首次打开可在设置中选择深色模式与液态玻璃导航栏；需要更换账号时，可在 Android 设置页「账号与登录」或 Windows 侧栏「退出登录」清除本机登录状态。</p>
           <div class="step-tags"><span class="tag">Android 8.0+</span><span class="tag">Windows 10/11</span><span class="tag">浅色 / 深色</span><span class="tag">轻量 APK</span></div>
         </article>
         <article class="step-card reveal">
@@ -1202,7 +1260,7 @@ body.modal-open{overflow:hidden}
         </article>
       </div>
       <div class="quick-actions reveal">
-        <a class="btn btn-primary" href="https://github.com/caihongmao-win11/dy-xuhuohua/releases/latest" target="_blank" rel="noopener">
+        <a class="btn btn-primary" href="https://pan.quark.cn/s/b5bf6b6afeed" target="_blank" rel="noopener">
           <svg class="icon"><use href="#i-download"></use></svg>下载 v1.5 APK / Windows 版
         </a>
         <a class="btn btn-ghost" href="https://github.com/caihongmao-win11/dy-xuhuohua/blob/main/%E7%BB%AD%E7%81%AB%E8%8A%B1%E5%8A%A9%E6%89%8B-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">
@@ -1231,8 +1289,8 @@ body.modal-open{overflow:hidden}
               <span><i></i>更新日志只显示「新增」并按平台过滤</span>
             </div>
             <div class="download-actions">
-              <a class="btn btn-primary" href="https://github.com/caihongmao-win11/dy-xuhuohua/releases/latest" target="_blank" rel="noopener">
-                <svg class="icon"><use href="#i-download"></use></svg>前往 GitHub Releases 下载 v1.5
+              <a class="btn btn-primary" href="https://pan.quark.cn/s/b5bf6b6afeed" target="_blank" rel="noopener">
+                <svg class="icon"><use href="#i-download"></use></svg>前往夸克网盘下载 v1.5
               </a>
               <a class="btn btn-ghost" href="https://github.com/caihongmao-win11/dy-xuhuohua" target="_blank" rel="noopener">
                 <svg class="icon"><use href="#i-code"></use></svg>浏览源码
@@ -1424,7 +1482,7 @@ body.modal-open{overflow:hidden}
       <div class="footer-col">
         <h5>项目</h5>
         <a href="https://github.com/caihongmao-win11/dy-xuhuohua" target="_blank" rel="noopener">GitHub 仓库</a>
-        <a href="https://github.com/caihongmao-win11/dy-xuhuohua/releases/latest" target="_blank" rel="noopener">Releases</a>
+        <a href="https://pan.quark.cn/s/b5bf6b6afeed" target="_blank" rel="noopener">夸克网盘下载</a>
         <a href="https://github.com/caihongmao-win11/dy-xuhuohua/issues" target="_blank" rel="noopener">问题反馈</a>
         <a href="#support">赞赏支持</a>
         <a href="https://v.douyin.com/VdndDerqsF4/" target="_blank" rel="noopener">作者抖音主页</a>
@@ -1438,7 +1496,7 @@ body.modal-open{overflow:hidden}
       </div>
     </div>
     <div class="footer-bottom">
-      <span>© 2026 dy-xuhuohua · caihongmao-win11<span class="dot">·</span><a href="https://v.douyin.com/VdndDerqsF4/" target="_blank" rel="noopener">抖音主页</a><span class="dot">·</span>非官方开源项目</span>
+      <span>© 2026 dy-xuhuohua · caihongmao-win11<span class="dot">·</span><a href="https://v.douyin.com/VdndDerqsF4/" target="_blank" rel="noopener">抖音主页</a><span class="dot">·</span><span class="nowrap">非官方开源项目</span></span>
       <span>火花需要双方每天互发消息才有效，本工具只负责“你这一侧”。</span>
     </div>
   </div>
@@ -1490,7 +1548,8 @@ body.modal-open{overflow:hidden}
     menuToggle.innerHTML = '<svg class="icon"><use href="#i-menu"></use></svg>';
   }
 
-  menuToggle.addEventListener('click', function () {
+  menuToggle.addEventListener('click', function (event) {
+    event.stopPropagation();
     var open = nav.classList.toggle('open');
     menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     menuToggle.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');
