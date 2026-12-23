@@ -12,7 +12,7 @@
 <p align="center">
   <img alt="Android" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Windows" src="https://img.shields.io/badge/Windows-10%2F11%20x64-0078D6?logo=windows&logoColor=white">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.5-3482FF">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.6-3482FF">
   <img alt="Package" src="https://img.shields.io/badge/package-com.rainbowcat.dyxuhuohua-555">
   <img alt="License" src="https://img.shields.io/badge/license-GPL--3.0-blue">
 </p>
@@ -32,13 +32,13 @@
 
 整个软件只在本机运行：登录状态保存在本机内置浏览器里，设置和 API Key 只存在本机，不收集、不上传你的数据。Android 与 Windows 两端共用同一套网页操作脚本，同一个仓库、同一个版本号同步发布。
 
-### v1.5 更新速览
+### v1.6 更新速览
 
-- **更新日志更清爽**：客户端只显示 Release 中「### 新增」分节，并按 Android / Windows 自动过滤。
-- **Windows 后台常驻**：支持开机自启动、关闭 / 最小化到系统托盘，后台照常定时续火花，并提供开始 / 进度 / 完成 / 失败 / 停止的原生系统通知。
-- **Android 定时更稳**：完善开机自启动与后台定时恢复，闹钟触发后自动预排次日，任务被中断时自动顺延。
-- **双端深色模式**：浅色、深色、跟随系统三种主题，可在设置里切换。
-- **双端新外观**：Android 与 Windows 应用图标改为圆角设计；Android 简介页火苗改为透明底，深色模式下不再突兀；Android 新增原生 View 自研的「液态玻璃」底部导航栏及开关（关闭可回退 HyperOS / MIUIX 样式）。
+- **更新改为浏览器跳转夸克网盘**：应用内保留「检查更新」、版本信息与更新日志展示，不再在应用内下载 APK / EXE。
+- **Android 端**：发现新版本后点击更新按钮，会调用系统浏览器打开夸克网盘下载页（`https://pan.quark.cn/s/b5bf6b6afeed`）。
+- **Windows 端**：发现新版本时弹出更新日志，确认后调用系统默认浏览器打开同一夸克网盘下载页。
+- **清理应用内下载能力**：移除 Android 更新下载器、安装器与文件共享 Provider，并去掉「安装未知应用」相关权限声明；Windows 移除应用内下载方法。
+- **官网与文档同步**：官网功能卡片、下载按钮与版本说明同步改为夸克网盘下载；官网补回 canonical 规范链接；README、CHANGELOG、使用说明与 Windows README 同步更新。
 
 ---
 
@@ -61,7 +61,7 @@
 | 💻 **Windows 后台常驻** | 支持开机自启动（登录 Windows 后自动在托盘运行）、关闭 / 最小化到托盘不退出；开始、进度、完成、失败、停止都会弹出系统原生通知 |
 | ⏰ **Android 后台定时更可靠** | 完善开机自启动恢复：开机、应用更新、时间 / 时区变化后自动恢复定时；支持精确闹钟与普通闹钟回退，触发后立即预排次日，任务被中断自动顺延 |
 | 🚪 **退出登录 / 更换账号** | Android 设置页与 Windows 侧栏都能清除本机登录状态，随后直接打开登录页换号 |
-| 🔄 **应用内检查更新** | 可设置每次打开检测 GitHub 新版本；更新日志只显示本次「新增」内容并按平台过滤，发现新版本可在应用内直接下载安装 APK / Windows 安装包 |
+| 🔄 **应用内检查更新** | 可设置每次打开检测 GitHub 新版本；更新日志只显示本次「新增」内容并按平台过滤，发现新版本后调用系统浏览器跳转夸克网盘下载页 |
 | 💬 **官网与使用说明** | 设置页内置官网、使用说明、GitHub 仓库、GPL-3.0 开源协议入口，以及软件内赞赏码（完全自愿） |
 
 ---
@@ -75,7 +75,7 @@
 | **登录页** | 竖屏双卡片结构：上方说明与实时状态，下方手机号 / 获取验证码 / 验证码 / 登录表单；支持二次验证官方页面扫码与「重试加载」 |
 | **任务页** | 顶部状态栏 + 上方抖音桌面聊天页缩略实时预览 + 下方实时滚动运行日志；任务在锁屏上直接显示 |
 
-- 界面采用圆角卡片 + 主题蓝设计；v1.5 双端支持浅色 / 深色 / 跟随系统三种主题。
+- 界面采用圆角卡片 + 主题蓝设计；v1.5 起双端支持浅色 / 深色 / 跟随系统三种主题。
 - Android 应用图标使用新圆角渐变底 + 火苗设计，提供 `mdpi / hdpi / xhdpi / xxhdpi / xxxhdpi` 多种尺寸；Windows 使用多尺寸圆角 `.ico`。
 - Android 简介卡片中的火苗为透明 PNG，深色模式下不再出现白色方块底。
 
@@ -89,13 +89,13 @@
 
 **Android：**
 
-1. 下载 `dy-xuhuohua-v1.5.apk` 并传到 Android 手机（需允许「安装未知来源应用」）。
+1. 从夸克网盘下载 `dy-xuhuohua-v1.6.apk` 并传到 Android 手机（需允许「安装未知来源应用」）。
 2. 项目包名为 `com.rainbowcat.dyxuhuohua`，与旧版 `com.rainbowcat.sparkkeeper` 是两个独立应用；如曾安装旧版，建议先卸载，避免桌面出现两个同名图标。
-3. 首次打开允许通知权限；后续可在应用内直接下载并安装新版本。
+3. 首次打开允许通知权限；后续有新版本时在设置页点更新，会调用系统浏览器打开夸克网盘下载页，下载安装包手动覆盖安装即可。
 
 **Windows：**
 
-1. 下载 `dy-xuhuohua-v1.5-windows-x64.exe`，双击运行（免安装单文件，需 Windows 10 1809+ / Windows 11 x64 与 Microsoft Edge WebView2 Runtime）。
+1. 从夸克网盘下载 `dy-xuhuohua-v1.6-windows-x64.exe`，双击运行（免安装单文件，需 Windows 10 1809+ / Windows 11 x64 与 Microsoft Edge WebView2 Runtime）。
 2. 在左侧内嵌浏览器中登录抖音网页版，登录状态会自动保存在本机，随后即可开始续火花；侧栏会实时显示是否已登录，点击「退出登录」可清除本机登录状态并更换账号。
 3. Windows 版默认开启「开机自动启动」与「关闭 / 最小化到托盘」：登录系统后自动在托盘运行，关闭窗口不会退出，到点照常续火花；可在侧栏「外观」中选择跟随系统 / 浅色 / 深色主题。右键托盘图标可打开主界面、立即执行一次或彻底退出。
 
@@ -113,7 +113,7 @@
 3. **AI 文案生成（可选）**：展开卡片填写 API Key、API 地址与模型名；不填 Key 只使用本地文案。
 4. **自动任务**：打开「启用每日自动发送」，设置发送时间与 0–180 分钟随机延迟。
 5. 点底部固定按钮 **「保存设置」**。
-6. 底部导航进入 **「设置」**：可切换深色模式（跟随系统 / 浅色 / 深色）与液态玻璃导航栏、查看软件信息、使用说明、官网、作者信息与赞赏码；打开「每次打开软件检测更新」后，每次启动会自动检查 GitHub 最新版本与「新增」更新日志，也可点「检查更新」手动检查。
+6. 底部导航进入 **「设置」**：可切换深色模式（跟随系统 / 浅色 / 深色）与液态玻璃导航栏、查看软件信息、使用说明、官网、作者信息与赞赏码；打开「每次打开软件检测更新」后，每次启动会自动检查 GitHub 最新版本与「新增」更新日志，也可点「检查更新」手动检查；发现新版本后点击更新会打开系统浏览器前往夸克网盘下载页。
 
 ### 4. 开启必要权限
 
@@ -244,7 +244,6 @@ sequenceDiagram
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`（忽略电池优化） | 防止系统后台杀进程 | 定时任务可能不执行 |
 | `POST_NOTIFICATIONS` | 显示进度 / 完成 / 失败通知 | 收不到结果通知（任务本身仍可运行） |
 | `POST_PROMOTED_NOTIFICATIONS` | Android 16+ 在系统允许时请求 Live Updates / 超级岛进度展示 | 自动回退普通进度通知 |
-| `REQUEST_INSTALL_PACKAGES` | 应用内直接下载更新后调起系统安装器 | 无法完成应用内安装更新 |
 | `WAKE_LOCK` | 任务期间保持亮屏 / CPU 唤醒 | 锁屏任务可能中断 |
 | `RECEIVE_BOOT_COMPLETED` | 开机 / 应用更新后恢复定时 | 重启后需手动重新保存设置 |
 
@@ -262,11 +261,11 @@ sequenceDiagram
 - **应用名**：续火花助手
 - **项目名 / 仓库名**：`dy-xuhuohua`
 - **包名**：`com.rainbowcat.dyxuhuohua`
-- **版本**：v1.5（Android `versionCode=6` / `versionName=1.5`；Windows v1.5）
+- **版本**：v1.6（Android `versionCode=7` / `versionName=1.6`；Windows v1.6）
 - **最低系统**：Android 8.0（API 26）；Windows 10 1809+ / Windows 11 x64
 - **目标 SDK**：Android 14（API 34）
 - **APK 大小**：约 240 KB（含圆角多密度图标、透明火苗与矢量图标，无第三方 SDK）
-- **Windows 安装包**：`dy-xuhuohua-v1.5-windows-x64.exe`（自包含单文件版，约 70 MB，需 WebView2 Runtime）
+- **Windows 安装包**：`dy-xuhuohua-v1.6-windows-x64.exe`（自包含单文件版，约 70 MB，需 WebView2 Runtime）
 - **签名状态**：Android 已使用 APK Signature Scheme v2 签名，与 v1.2 保持同一签名，可直接覆盖升级
 
 > 与旧版 `com.rainbowcat.sparkkeeper` 是两个独立应用；升级安装新包后需要重新用手机号验证码登录一次。
@@ -289,7 +288,7 @@ sequenceDiagram
 
 ```powershell
 .\windows\build.ps1
-# 产物：dist/dy-xuhuohua-v1.5-windows-x64.exe
+# 产物：dist/dy-xuhuohua-v1.6-windows-x64.exe
 ```
 
 ---
@@ -322,11 +321,8 @@ dy-xuhuohua/
 │       │   ├── UiTheme.java             # 跟随系统 / 浅色 / 深色主题调色板
 │       │   ├── LiquidGlassNavView.java  # 原生 View 自研液态玻璃导航栏
 │       │   ├── SettingsPage.java        # 设置页：关于、说明、官网、作者、QQ 群、赞赏与完整更新日志
-│       │   ├── UpdateChecker.java       # GitHub Releases 更新检查、APK 资源解析、Atom 备用源
+│       │   ├── UpdateChecker.java       # GitHub Releases 更新检查与 Atom 备用源（v1.6 起不再应用内下载）
 │       │   ├── ReleaseNotesFilter.java  # Android 更新日志平台过滤与 Markdown 纯文本整理
-│       │   ├── UpdateDownloader.java    # 应用内 APK 下载与进度回调
-│       │   ├── UpdateInstaller.java     # 安装器 Intent 与未知来源授权
-│       │   ├── UpdateFileProvider.java  # 更新 APK 只读 ContentProvider
 │       │   ├── DouyinWebActivity.java   # 竖屏手机号验证码登录页
 │       │   ├── WebTaskActivity.java     # 锁屏任务页与自动发送调度
 │       │   ├── WebViewSetup.java        # WebView 桌面视口 / UA 伪装 / Cookie
@@ -359,7 +355,7 @@ dy-xuhuohua/
 | 模块 | 文件 | 职责 |
 | --- | --- | --- |
 | 界面与配置 | `MainActivity.java` | 首页、底部导航、权限引导、登录状态 / 定时状态与日志展示 |
-| 设置与更新 | `SettingsPage.java` / `UpdateChecker.java` / `ReleaseNotesFilter.java` / `UpdateDownloader.java` / `UpdateInstaller.java` / `UpdateFileProvider.java` | 设置页、按平台过滤的完整更新日志、应用内下载与安装 APK、检查更新 |
+| 设置与更新 | `SettingsPage.java` / `UpdateChecker.java` / `ReleaseNotesFilter.java` | 设置页、按平台过滤的完整更新日志、检查更新（v1.6 起发现新版本调用系统浏览器打开夸克网盘下载页） |
 | 手机号登录 | `DouyinWebActivity.java` | MIUIX 竖屏登录页：手机号 / 验证码输入、状态机、轮询 Cookie |
 | 官方弹窗控制 | `assets/sms_login.js` | 切换「验证码登录」标签、写入手机号 / 验证码、点击获取验证码 / 登录 |
 | 定时任务页 | `WebTaskActivity.java` | 锁屏显示的任务 Activity：加载 `/chat`、注入脚本、准备文案、超时与结果处理 |
@@ -368,7 +364,7 @@ dy-xuhuohua/
 | AI 文案生成 | `AiMessageGenerator.java` | 调用 OpenAI 兼容 `/chat/completions` 接口 |
 | 定时调度 | `AlarmScheduler.java` / `AlarmReceiver.java` / `BootReceiver.java` | 计算触发时间、启动任务页、开机 / 更新恢复 |
 | 通知与日志 | `TaskNotifier.java` / `TaskLog.java` | 普通进度通知 / Android 16+ Live Updates、结果通知、App 内实时日志 |
-| Windows 版 | `windows/MainForm.cs` / `AppSettings.cs` | 内嵌 WebView2、手动 / 定时续火花、AI 文案、应用内检查更新与下载、本机设置持久化 |
+| Windows 版 | `windows/MainForm.cs` / `AppSettings.cs` | 内嵌 WebView2、手动 / 定时续火花、AI 文案、应用内检查更新并跳转夸克网盘下载、本机设置持久化 |
 
 ---
 

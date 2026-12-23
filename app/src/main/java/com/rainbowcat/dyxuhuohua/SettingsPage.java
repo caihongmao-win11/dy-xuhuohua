@@ -22,13 +22,11 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -95,24 +93,12 @@ public class SettingsPage {
     private LinearLayout checkBtn;
     private LinearLayout downloadBtn;
     private TextView downloadBtnLabel;
-    private LinearLayout downloadStatusBox;
-    private ProgressBar downloadProgressBar;
-    private TextView downloadStatusTv;
+    private TextView updateHintTv;
     private TextView accountStatusTv;
     private Switch autoCheckSw;
 
-    private final UpdateDownloader downloader = new UpdateDownloader();
-    private boolean downloading = false;
-    private int downloadPercent = 0;
-    private long downloadBytes = 0L;
-    private long downloadTotal = 0L;
-    private String downloadError = "";
-    private File downloadedApk = null;
-    private String downloadedTag = "";
-    private boolean pendingInstall = false;
-
     private Listener listener;
-    private String currentVersion = "1.5";
+    private String currentVersion = "1.6";
     private String latestTag = "";
     private String latestName = "";
     private String latestBody = "";
@@ -133,7 +119,6 @@ public class SettingsPage {
         bindThemeColors();
         this.currentVersion = UpdateChecker.currentVersionName(activity);
         loadCache();
-        syncDownloadedApk();
         buildView();
     }
 
@@ -204,19 +189,12 @@ public class SettingsPage {
     }
 
     public void onShown() {
-        syncDownloadedApk();
         updateAccountState();
         refreshUi();
     }
 
-    /** MainActivity.onResume 时调用：从「允许安装未知应用」设置页返回后继续安装。 */
+    /** MainActivity.onResume 时调用（v1.6 起更新改为跳转浏览器，无需安装回调）。 */
     public void onActivityResume() {
-        if (downloading) refreshUi();
-        if (pendingInstall && downloadedApk != null && downloadedApk.exists()
-                && UpdateInstaller.canInstall(activity)) {
-            pendingInstall = false;
-            installDownloadedApk();
-        }
     }
 
     private void loadCache() {
@@ -230,32 +208,6 @@ public class SettingsPage {
         latestApkName = safe(r.apkName);
         latestApkSize = r.apkSize;
         lastCheckTime = UpdateChecker.lastCheckTime(activity);
-    }
-
-    private boolean hasReadyApk() {
-        return downloadedApk != null && downloadedApk.exists() && downloadedApk.length() > 0
-                && (latestApkSize <= 0 || downloadedApk.length() == latestApkSize)
-                && !downloading && latestTag.length() > 0
-                && downloadedTag.equals(latestTag);
-    }
-
-    /** 如果更新包已经下载完成且大小匹配，直接复用，避免重复下载。 */
-    private void syncDownloadedApk() {
-        if (latestTag.length() == 0) {
-            downloadedApk = null;
-            downloadedTag = "";
-            return;
-        }
-        if (hasReadyApk()) return;
-        File f = UpdateInstaller.apkFile(activity, latestTag);
-        if (f.exists() && f.isFile() && f.length() > 0
-                && (latestApkSize <= 0 || f.length() == latestApkSize)) {
-            downloadedApk = f;
-            downloadedTag = latestTag;
-        } else if (!downloading) {
-            downloadedApk = null;
-            downloadedTag = "";
-        }
     }
 
     private String safe(String s) {
@@ -578,7 +530,7 @@ public class SettingsPage {
         LinearLayout.LayoutParams cblp = new LinearLayout.LayoutParams(0, dp(46), 1f);
         btnRow.addView(checkBtn, cblp);
 
-        downloadBtn = makeActionPill("立即更新", R.drawable.ic_download, false, 46);
+        downloadBtn = makeActionPill("前往夸克网盘下载", R.drawable.ic_download, false, 46);
         downloadBtnLabel = (TextView) downloadBtn.getChildAt(1);
         downloadBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { handleUpdateButtonClick(); }
@@ -588,24 +540,11 @@ public class SettingsPage {
         btnRow.addView(downloadBtn, dblp);
         updateCard.addView(btnRow);
 
-        downloadStatusBox = new LinearLayout(activity);
-        downloadStatusBox.setOrientation(LinearLayout.VERTICAL);
-        downloadStatusBox.setVisibility(View.GONE);
-        LinearLayout.LayoutParams dsblp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        dsblp.topMargin = dp(10);
-        downloadStatusBox.setLayoutParams(dsblp);
-        downloadProgressBar = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
-        downloadProgressBar.setMax(100);
-        downloadProgressBar.setProgressTintList(ColorStateList.valueOf(C_PRIMARY));
-        downloadProgressBar.setMinimumHeight(0);
-        LinearLayout.LayoutParams pblp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(7));
-        downloadStatusBox.addView(downloadProgressBar, pblp);
-        downloadStatusTv = makeText("", 11.5f, C_SUB, false);
-        setMargins(downloadStatusTv, 0, 6, 0, 0);
-        downloadStatusBox.addView(downloadStatusTv);
-        updateCard.addView(downloadStatusBox);
+        updateHintTv = makeText("发现新版本后将调用系统浏览器打开夸克网盘下载页；当前版本已是最新时，将打开发行说明页。",
+                11.5f, C_SUB, false);
+        updateHintTv.setLineSpacing(dp(2), 1f);
+        setMargins(updateHintTv, 0, 10, 0, 0);
+        updateCard.addView(updateHintTv);
 
         addDivider(updateCard);
 
@@ -1094,7 +1033,6 @@ public class SettingsPage {
     }
 
     private void applyRelease(UpdateChecker.Release r) {
-        String oldTag = latestTag;
         latestTag = safe(r.tagName);
         latestName = safe(r.name);
         latestBody = safe(r.body);
@@ -1104,21 +1042,6 @@ public class SettingsPage {
         latestApkName = safe(r.apkName);
         latestApkSize = r.apkSize;
         lastCheckTime = System.currentTimeMillis();
-        if (!latestTag.equals(oldTag)) {
-            downloadError = "";
-            if (!downloadedTag.equals(latestTag)) {
-                downloadedApk = null;
-                downloadedTag = "";
-            }
-        }
-        syncDownloadedApk();
-    }
-
-    private String formatBytes(long bytes) {
-        if (bytes <= 0) return "0 B";
-        if (bytes < 1024) return bytes + " B";
-        if (bytes < 1024 * 1024) return String.format(Locale.CHINA, "%.1f KB", bytes / 1024.0);
-        return String.format(Locale.CHINA, "%.2f MB", bytes / 1048576.0);
     }
 
     private void notifyListener() {
@@ -1130,7 +1053,6 @@ public class SettingsPage {
         versionTv.setText("当前版本 v" + currentVersion);
 
         boolean available = hasUpdateAvailable();
-        boolean ready = available && hasReadyApk();
 
         if (checking) {
             if (checkBtnLabel != null) checkBtnLabel.setText("检查中…");
@@ -1146,9 +1068,7 @@ public class SettingsPage {
             }
         }
 
-        if (downloading) setStatusPill("下载中 " + downloadPercent + "%", C_PRIMARY, C_PRIMARY_TINT);
-        else if (ready) setStatusPill("待安装", C_GREEN, C_STATUS_GREEN_BG);
-        else if (checking) setStatusPill("检查中…", C_PRIMARY, C_PRIMARY_TINT);
+        if (checking) setStatusPill("检查中…", C_PRIMARY, C_PRIMARY_TINT);
         else if (lastError.length() > 0) setStatusPill("检查失败", C_STATUS_ERR_TEXT, C_STATUS_ERR_BG);
         else if (latestTag.length() == 0) setStatusPill("尚未检查", C_SUB, C_PILL_BG);
         else if (available) setStatusPill("发现新版本", C_WARN, C_STATUS_WARN_BG);
@@ -1182,179 +1102,18 @@ public class SettingsPage {
         lastCheckTv.setText(fmtLastCheck(lastCheckTime));
 
         if (downloadBtnLabel != null) {
-            if (downloading) downloadBtnLabel.setText("下载中 " + downloadPercent + "%");
-            else if (ready) downloadBtnLabel.setText("安装更新");
-            else downloadBtnLabel.setText(available ? "立即更新" : "打开发行页");
-        }
-        if (downloadBtn != null) {
-            downloadBtn.setEnabled(!downloading);
-            downloadBtn.setAlpha(downloading ? 0.68f : 1f);
-        }
-        if (downloadStatusBox != null) {
-            if (downloading) {
-                downloadStatusBox.setVisibility(View.VISIBLE);
-                downloadProgressBar.setVisibility(View.VISIBLE);
-                boolean unknownTotal = downloadTotal <= 0;
-                downloadProgressBar.setIndeterminate(unknownTotal);
-                if (!unknownTotal) downloadProgressBar.setProgress(downloadPercent);
-                String detail = downloadBytes > 0
-                        ? (downloadTotal > 0
-                        ? formatBytes(downloadBytes) + " / " + formatBytes(downloadTotal)
-                        : formatBytes(downloadBytes))
-                        : "";
-                downloadStatusTv.setText("正在应用内下载更新包… " + downloadPercent + "%"
-                        + (detail.length() > 0 ? "（" + detail + "）" : ""));
-                downloadStatusTv.setTextColor(C_SUB);
-            } else if (downloadError.length() > 0) {
-                downloadStatusBox.setVisibility(View.VISIBLE);
-                downloadProgressBar.setVisibility(View.GONE);
-                downloadStatusTv.setText("下载失败：" + downloadError);
-                downloadStatusTv.setTextColor(C_STATUS_ERR_TEXT);
-            } else if (ready) {
-                downloadStatusBox.setVisibility(View.VISIBLE);
-                downloadProgressBar.setVisibility(View.VISIBLE);
-                downloadProgressBar.setIndeterminate(false);
-                downloadProgressBar.setProgress(100);
-                downloadStatusTv.setText("安装包已下载完成，点击「安装更新」即可安装");
-                downloadStatusTv.setTextColor(C_GREEN);
-            } else {
-                downloadStatusBox.setVisibility(View.GONE);
-            }
+            downloadBtnLabel.setText(available ? "前往夸克网盘下载" : "打开发行页");
         }
         notifyListener();
     }
 
     private void handleUpdateButtonClick() {
-        if (downloading) return;
-        if (hasReadyApk()) {
-            installDownloadedApk();
-            return;
-        }
+        // v1.6 起不再在应用内下载 APK：调用系统浏览器打开夸克网盘分享页。
         if (hasUpdateAvailable()) {
-            startInAppUpdate();
+            openUrl(UpdateChecker.QUARK_DOWNLOAD_URL);
             return;
         }
         openUrl(latestUrl.length() > 0 ? latestUrl : UpdateChecker.RELEASES_URL);
-    }
-
-    private void startInAppUpdate() {
-        final String tag = latestTag;
-        String url = latestApkUrl;
-        if (url == null || url.length() == 0) url = UpdateChecker.apkDownloadUrl(tag);
-        if (tag.length() == 0 || url == null || url.length() == 0) {
-            Toast.makeText(activity, "未获取到安装包下载地址，请重新检查更新", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        final String fUrl = url;
-        final String fTag = tag;
-        final long fExpectedSize = latestApkSize;
-        final File target = UpdateInstaller.apkFile(activity, fTag);
-
-        // 已经下载过且大小一致，直接进入安装。
-        if (target.exists() && target.isFile() && target.length() > 0
-                && (fExpectedSize <= 0 || target.length() == fExpectedSize)) {
-            downloadedApk = target;
-            downloadedTag = fTag;
-            downloadError = "";
-            refreshUi();
-            installDownloadedApk();
-            return;
-        }
-
-        downloading = true;
-        downloadPercent = 0;
-        downloadBytes = 0L;
-        downloadTotal = fExpectedSize;
-        downloadError = "";
-        downloadedApk = null;
-        downloadedTag = "";
-        refreshUi();
-        TaskNotifier.notifyProgress(activity, "正在下载更新 " + UpdateChecker.normalizedTag(fTag),
-                "正在连接 GitHub…", 0, true);
-
-        downloader.start(activity, fUrl, fExpectedSize, target, new UpdateDownloader.Listener() {
-            @Override public void onProgress(final int percent, final long downloaded, final long total) {
-                ui.post(new Runnable() {
-                    @Override public void run() {
-                        if (!downloading) return;
-                        downloadBytes = downloaded;
-                        if (total > 0) downloadTotal = total;
-                        if (percent >= 0) downloadPercent = percent;
-                        refreshUi();
-                        String detail = "已下载 " + formatBytes(downloaded)
-                                + (total > 0 ? " / " + formatBytes(total) : "");
-                        TaskNotifier.notifyProgress(activity, "正在下载更新 " + UpdateChecker.normalizedTag(fTag),
-                                detail, percent >= 0 ? percent : 0, percent < 0);
-                    }
-                });
-            }
-
-            @Override public void onSuccess(final File apk) {
-                ui.post(new Runnable() {
-                    @Override public void run() {
-                        downloading = false;
-                        downloadedApk = apk;
-                        downloadedTag = fTag;
-                        downloadPercent = 100;
-                        downloadBytes = apk.length();
-                        downloadTotal = apk.length();
-                        downloadError = "";
-                        refreshUi();
-                        Toast.makeText(activity, "更新包下载完成，正在打开安装器…", Toast.LENGTH_SHORT).show();
-                        installDownloadedApk();
-                    }
-                });
-            }
-
-            @Override public void onError(final String message) {
-                ui.post(new Runnable() {
-                    @Override public void run() {
-                        downloading = false;
-                        downloadError = message == null || message.length() == 0 ? "网络连接失败" : message;
-                        refreshUi();
-                        TaskNotifier.notifyResult(activity, false, "更新下载失败", downloadError);
-                        if (!activity.isFinishing()) {
-                            new AlertDialog.Builder(activity)
-                                    .setTitle("下载更新失败")
-                                    .setMessage("无法在应用内下载更新包：\n\n" + downloadError
-                                            + "\n\n请检查网络连接后点击「立即更新」重试。")
-                                    .setPositiveButton("好", null)
-                                    .show();
-                        }
-                    }
-                });
-            }
-        });
-    }
-
-    private void installDownloadedApk() {
-        if (downloadedApk == null || !downloadedApk.exists() || downloadedApk.length() <= 0) {
-            Toast.makeText(activity, "安装包尚未下载完成，请稍候", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (!UpdateInstaller.canInstall(activity)) {
-            pendingInstall = true;
-            new AlertDialog.Builder(activity)
-                    .setTitle("需要允许安装未知应用")
-                    .setMessage("为了在软件内完成更新，请允许「续火花助手」安装未知应用。\n\n授权后返回本应用会自动继续安装。")
-                    .setPositiveButton("去设置", (dialog, which) -> {
-                        try {
-                            UpdateInstaller.openUnknownSourcesSettings(activity);
-                        } catch (Throwable t) {
-                            Toast.makeText(activity, "无法打开系统设置，请手动在应用信息中授权", Toast.LENGTH_LONG).show();
-                            pendingInstall = false;
-                        }
-                    })
-                    .setNegativeButton("取消", (dialog, which) -> pendingInstall = false)
-                    .show();
-            return;
-        }
-        pendingInstall = false;
-        try {
-            activity.startActivity(UpdateInstaller.installIntent(activity, downloadedApk));
-        } catch (Throwable t) {
-            Toast.makeText(activity, "无法打开系统安装器：" + t.getMessage(), Toast.LENGTH_LONG).show();
-        }
     }
 
     private void checkForUpdates(final boolean manual) {

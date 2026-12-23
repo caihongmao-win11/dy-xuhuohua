@@ -15,10 +15,12 @@ namespace DyXuhuohua.Windows;
 
 public sealed class MainForm : Form
 {
-    private const string AppVersion = "1.5";
+    private const string AppVersion = "1.6";
     private const string Repo = "caihongmao-win11/dy-xuhuohua";
     private const string ReleasesUrl = "https://github.com/" + Repo + "/releases/latest";
     private const string SiteUrl = "https://caihongmao-win11.github.io/dy-xuhuohua/";
+    /// <summary>更新下载入口：夸克网盘分享链接（v1.6 起不再在应用内下载，改为默认浏览器打开）。</summary>
+    private const string QuarkDownloadUrl = "https://pan.quark.cn/s/b5bf6b6afeed";
     private const string AuthorName = "彩虹猫-win11";
     private const string ChatUrl = "https://www.douyin.com/chat";
     private const string QqGroup = "1138412014";
@@ -1530,8 +1532,6 @@ public sealed class MainForm : Form
                 ? (tagEl.GetString() ?? "").Trim() : "";
             string body = root.TryGetProperty("body", out JsonElement bodyEl)
                 ? (bodyEl.GetString() ?? "") : "";
-            string html = root.TryGetProperty("html_url", out JsonElement htmlEl)
-                ? (htmlEl.GetString() ?? ReleasesUrl) : ReleasesUrl;
             if (!IsNewerVersion(tag, AppVersion))
             {
                 statusLabel.Text = "当前已是最新版本 v" + AppVersion;
@@ -1541,45 +1541,16 @@ public sealed class MainForm : Form
                 return;
             }
 
-            string assetUrl = null;
-            string assetName = null;
-            if (root.TryGetProperty("assets", out JsonElement assets) && assets.ValueKind == JsonValueKind.Array)
-            {
-                foreach (JsonElement a in assets.EnumerateArray())
-                {
-                    string name = a.TryGetProperty("name", out JsonElement nEl) ? (nEl.GetString() ?? "") : "";
-                    string lower = name.ToLowerInvariant();
-                    string url = a.TryGetProperty("browser_download_url", out JsonElement uEl)
-                        ? (uEl.GetString() ?? "") : "";
-                    if (url.Length == 0) continue;
-                    bool isWinAsset = lower.EndsWith(".exe") || lower.EndsWith(".zip");
-                    if (!isWinAsset) continue;
-                    bool preferred = lower.Contains("windows") || lower.Contains("win-x64") || lower.Contains("xuhuohua");
-                    if (assetUrl == null || preferred)
-                    {
-                        assetUrl = url;
-                        assetName = name;
-                        if (preferred) break;
-                    }
-                }
-            }
-
             string notes = CleanMarkdownForDialog(body);
-            if (string.IsNullOrEmpty(assetUrl))
-            {
-                DialogResult open = MessageBox.Show(this,
-                    "发现新版本 " + tag + "\n\n" + notes + "\n\n未找到 Windows 安装包，是否打开发行页？",
-                    "发现新版本", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
-                if (open == DialogResult.Yes) OpenUrl(html);
-                return;
-            }
-
+            // v1.6 起不再在应用内下载 Windows 新版：改由系统默认浏览器打开夸克网盘分享页。
             DialogResult result = MessageBox.Show(this,
-                "发现新版本 " + tag + "\n\n" + notes + "\n\n是否在应用内下载 Windows 新版？\n下载完成后会自动启动新版本。",
+                "发现新版本 " + tag + "\n\n" + notes + "\n\n是否打开系统默认浏览器前往夸克网盘下载新版？",
                 "发现新版本", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
             if (result == DialogResult.Yes)
             {
-                await DownloadWindowsUpdateAsync(assetUrl, assetName);
+                OpenUrl(QuarkDownloadUrl);
+                AppendLog("检查更新：发现新版本 " + tag + "，已打开夸克网盘下载页");
+                statusLabel.Text = "已打开夸克网盘下载页";
             }
         }
         catch (Exception ex)
@@ -1593,56 +1564,6 @@ public sealed class MainForm : Form
         {
             updating = false;
             btnUpdate.Enabled = true;
-        }
-    }
-
-    private async Task DownloadWindowsUpdateAsync(string assetUrl, string assetName)
-    {
-        try
-        {
-            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                "Downloads", "dy-xuhuohua-updates");
-            Directory.CreateDirectory(dir);
-            string fileName = string.IsNullOrWhiteSpace(assetName)
-                ? "dy-xuhuohua-windows-update.exe"
-                : Path.GetFileName(assetName);
-            string path = Path.Combine(dir, fileName);
-            AppendLog("开始下载 Windows 新版：" + fileName);
-            using HttpResponseMessage resp = await http.GetAsync(assetUrl, HttpCompletionOption.ResponseHeadersRead);
-            if (!resp.IsSuccessStatusCode)
-                throw new Exception("下载服务器返回 HTTP " + (int)resp.StatusCode);
-            long total = resp.Content.Headers.ContentLength ?? 0;
-            using (Stream input = await resp.Content.ReadAsStreamAsync())
-            using (FileStream output = File.Create(path))
-            {
-                byte[] buffer = new byte[81920];
-                long read = 0;
-                long lastTick = 0;
-                int n;
-                while ((n = await input.ReadAsync(buffer)) > 0)
-                {
-                    await output.WriteAsync(buffer.AsMemory(0, n));
-                    read += n;
-                    long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-                    if (now - lastTick >= 160)
-                    {
-                        lastTick = now;
-                        int pct = total > 0 ? (int)Math.Min(99, read * 100 / total) : 0;
-                        progressBar.Value = pct;
-                        statusLabel.Text = "正在下载 Windows 新版 " + pct + "%";
-                    }
-                }
-            }
-            progressBar.Value = 100;
-            statusLabel.Text = "Windows 新版下载完成，正在启动安装包…";
-            AppendLog("Windows 新版已下载到：" + path);
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
-        }
-        catch (Exception ex)
-        {
-            AppendLog("下载 Windows 新版失败：" + ex.Message);
-            MessageBox.Show(this, "下载 Windows 新版失败：\n\n" + ex.Message, "更新失败",
-                MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 
@@ -1811,7 +1732,7 @@ public sealed class MainForm : Form
                  + "• 自动识别一对一火花好友、跳过群聊，本地文案与 AI 文案均可选\r\n"
                  + "• 每日定时自动发送 + 随机延迟；支持开机自启动、最小化到托盘后后台常驻，并显示系统通知（开始 / 进度 / 完成 / 失败）\r\n"
                  + "• 支持跟随系统 / 浅色 / 深色主题，圆角应用图标与透明火苗标识\r\n"
-                 + "• 应用内检查更新并下载 Windows 新版；支持退出登录 / 更换账号\r\n"
+                 + "• 应用内检查更新，发现新版本时打开系统浏览器前往夸克网盘下载；支持退出登录 / 更换账号\r\n"
                  + "• 官网、QQ 交流群（" + QqGroup + "）、赞赏码入口\r\n\r\n"
                  + "隐私与声明\r\n"
                  + "登录状态、设置与 API Key 仅保存在本机，不收集、不上传用户数据。\r\n"

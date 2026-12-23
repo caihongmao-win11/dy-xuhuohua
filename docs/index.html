@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="canonical" href="https://dy-xuhuohua.chm666.top/">
 <title>dy-xuhuohua · 续火花助手 — 免无障碍的 Android 自动续火花工具</title>
 <meta name="description" content="dy-xuhuohua（续火花助手）是一款运行在 Android 上的本地自动化工具：免无障碍、App 内验证码登录、自动识别火花好友、跳过群聊、每日定时与锁屏执行。">
 <meta name="theme-color" content="#07080c">
@@ -922,7 +923,7 @@ body.modal-open{overflow:hidden}
       <a class="nav-github" href="https://github.com/caihongmao-win11/dy-xuhuohua" target="_blank" rel="noopener" aria-label="在 GitHub 查看源码">
         <svg class="icon"><use href="#i-github"></use></svg><span>GitHub</span>
       </a>
-      <a class="nav-cta" href="#download">下载 v1.5</a>
+      <a class="nav-cta" href="#download">下载 v1.6</a>
       <button class="menu-toggle" id="menuToggle" type="button" aria-label="打开导航菜单" aria-controls="siteNav" aria-expanded="false">
         <svg class="icon"><use href="#i-menu"></use></svg>
       </button>
@@ -935,12 +936,12 @@ body.modal-open{overflow:hidden}
   <section class="hero" id="top">
     <div class="container hero-grid">
       <div class="hero-copy">
-        <div class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span>v1.5 已发布 · Android + Windows · GPL-3.0 开源</div>
+        <div class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span>v1.6 已发布 · Android + Windows · GPL-3.0 开源</div>
         <h1>让每一簇火花，<br><span class="gradient">都不缺席。</span></h1>
-        <p class="hero-lede"><strong>dy-xuhuohua（续火花助手）</strong>是一款运行在 Android 与 Windows 上的续火花小工具：在抖音官方网页版里<strong>模拟真人点击、输入和发送</strong>，不直接调用发消息接口，保留官方登录与风控链路，相对降低风控风险但不承诺不封号。v1.5 新增双端深色模式（跟随系统 / 浅色 / 深色）、Windows 开机自启与托盘后台常驻、原生系统通知，Android 液态玻璃导航栏与新圆角图标。</p>
+        <p class="hero-lede"><strong>dy-xuhuohua（续火花助手）</strong>是一款运行在 Android 与 Windows 上的续火花小工具：在抖音官方网页版里<strong>模拟真人点击、输入和发送</strong>，不直接调用发消息接口，保留官方登录与风控链路，相对降低风控风险但不承诺不封号。v1.6 起应用内保留检查更新与更新日志展示，发现新版本后改为调用系统浏览器打开夸克网盘下载页，不再在应用内直接下载安装包。</p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#download">
-            <svg class="icon"><use href="#i-download"></use></svg>下载 v1.5
+            <svg class="icon"><use href="#i-download"></use></svg>下载 v1.6
           </a>
           <a class="btn btn-ghost" href="https://github.com/caihongmao-win11/dy-xuhuohua" target="_blank" rel="noopener">
             <svg class="icon"><use href="#i-github"></use></svg>查看源码
@@ -977,7 +978,7 @@ body.modal-open{overflow:hidden}
             </div>
             <div class="mock-appbar">
               <span class="mock-logo" aria-hidden="true"><svg class="flame-icon"><use href="#i-flame"></use></svg></span>
-              <span class="who"><strong>续火花助手</strong><small>v1.5 · 本地自动化</small></span>
+              <span class="who"><strong>续火花助手</strong><small>v1.6 · 本地自动化</small></span>
               <span class="more" aria-hidden="true">···</span>
             </div>
             <div class="mock-blue">
@@ -1124,8 +1125,8 @@ body.modal-open{overflow:hidden}
         <article class="feature-card medium reveal">
           <div class="f-index">09 / IN-APP UPDATE</div>
           <div class="f-icon blue"><svg class="icon"><use href="#i-download"></use></svg></div>
-          <h3>应用内直接下载更新</h3>
-          <p>更新日志只显示 Release 的「### 新增」分节并自动按平台过滤，Android / Windows 各看各的；发现新版本后可在应用内直接下载并安装，无需跳转发布页。</p>
+          <h3>应用内检查更新，浏览器跳转夸克网盘下载</h3>
+          <p>更新日志只显示 Release 的「### 新增」分节并自动按平台过滤，Android / Windows 各看各的；发现新版本后点击更新，会调用系统默认浏览器打开夸克网盘下载页，不再在应用内直接下载安装包。</p>
         </article>
 
         <article class="feature-card wide reveal">
@@ -1133,17 +1134,17 @@ body.modal-open{overflow:hidden}
             <div class="f-index">10 / WINDOWS + LIVE UPDATES</div>
             <div class="f-icon"><svg class="icon"><use href="#i-layers"></use></svg></div>
             <h3>Windows 后台常驻与双端通知</h3>
-            <p>Windows 单文件版与 Android 共用网页操作脚本、同仓库同版本号同步发布；v1.5 新增开机自启动、关闭 / 最小化到托盘后台常驻，开始 / 进度 / 完成 / 失败 / 停止都会弹出原生系统通知。Android 端完善开机自启动与后台定时恢复，任务中断自动顺延，Android 16+ 在系统允许时还可显示 Live Updates / 超级岛。</p>
+            <p>Windows 单文件版与 Android 共用网页操作脚本、同仓库同版本号同步发布；支持开机自启动、关闭 / 最小化到托盘后台常驻，开始 / 进度 / 完成 / 失败 / 停止都会弹出原生系统通知。Android 端完善开机自启动与后台定时恢复，任务中断自动顺延，Android 16+ 在系统允许时还可显示 Live Updates / 超级岛。</p>
           </div>
           <div class="scan-mock" aria-hidden="true">
             <div class="scan-row">
               <span class="avatar avatar-a">A</span>
-              <span class="scan-meta"><strong>Android v1.5</strong><span>APK · versionCode 6</span></span>
+              <span class="scan-meta"><strong>Android v1.6</strong><span>APK · versionCode 7</span></span>
               <span class="streak">液态玻璃导航</span>
             </div>
             <div class="scan-row">
               <span class="avatar avatar-b">W</span>
-              <span class="scan-meta"><strong>Windows v1.5</strong><span>开机自启 · 托盘常驻 · 原生通知</span></span>
+              <span class="scan-meta"><strong>Windows v1.6</strong><span>开机自启 · 托盘常驻 · 原生通知</span></span>
               <span class="streak">同版本发布</span>
             </div>
             <div class="scan-row">
@@ -1237,7 +1238,7 @@ body.modal-open{overflow:hidden}
             <span class="step-icon"><svg class="icon"><use href="#i-download"></use></svg></span>
           </div>
           <h3>安装并登录</h3>
-          <p>从夸克网盘下载 v1.5 APK 安装到 Android 8.0+ 手机，或下载 Windows 单文件 exe 在 Windows 10/11 x64 运行；Android 输入手机号与短信验证码登录，Windows 在内嵌 Edge 浏览器中登录抖音网页版。首次打开可在设置中选择深色模式与液态玻璃导航栏；需要更换账号时，可在 Android 设置页「账号与登录」或 Windows 侧栏「退出登录」清除本机登录状态。</p>
+          <p>从夸克网盘下载 v1.6 APK 安装到 Android 8.0+ 手机，或下载 Windows 单文件 exe 在 Windows 10/11 x64 运行；Android 输入手机号与短信验证码登录，Windows 在内嵌 Edge 浏览器中登录抖音网页版。首次打开可在设置中选择深色模式与液态玻璃导航栏；需要更换账号时，可在 Android 设置页「账号与登录」或 Windows 侧栏「退出登录」清除本机登录状态。</p>
           <div class="step-tags"><span class="tag">Android 8.0+</span><span class="tag">Windows 10/11</span><span class="tag">浅色 / 深色</span><span class="tag">轻量 APK</span></div>
         </article>
         <article class="step-card reveal">
@@ -1261,7 +1262,7 @@ body.modal-open{overflow:hidden}
       </div>
       <div class="quick-actions reveal">
         <a class="btn btn-primary" href="https://pan.quark.cn/s/b5bf6b6afeed" target="_blank" rel="noopener">
-          <svg class="icon"><use href="#i-download"></use></svg>下载 v1.5 APK / Windows 版
+          <svg class="icon"><use href="#i-download"></use></svg>下载 v1.6 APK / Windows 版
         </a>
         <a class="btn btn-ghost" href="https://github.com/caihongmao-win11/dy-xuhuohua/blob/main/%E7%BB%AD%E7%81%AB%E8%8A%B1%E5%8A%A9%E6%89%8B-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">
           查看完整使用说明<svg class="icon"><use href="#i-arrow"></use></svg>
@@ -1278,19 +1279,19 @@ body.modal-open{overflow:hidden}
         <div class="download-grid">
           <div class="download-copy">
             <div class="kicker">LATEST RELEASE</div>
-            <h2><em>v1.5</em> · 双端深色模式，后台更省心。</h2>
-            <p>本版最核心的变化是让软件更适合日常长期挂着：双端新增「跟随系统 / 浅色 / 深色」主题，应用图标改为圆角设计，Android 简介页火苗改成透明底；Windows 新增开机自启动、关闭 / 最小化到托盘常驻与开始 / 进度 / 完成 / 失败 / 停止系统通知；Android 完善开机自启动与后台定时可靠性，并用原生 View 自研液态玻璃底部导航栏（可在设置里关闭）。</p>
+            <h2><em>v1.6</em> · 更新改为浏览器跳转夸克网盘。</h2>
+            <p>本版最核心的变化是更新方式的调整：保留应用内检查更新、版本信息与更新日志展示，但不再在应用内下载 APK / EXE；发现新版本后点击更新，Android 会调用系统浏览器、Windows 会调用系统默认浏览器打开夸克网盘下载页。官网补回 canonical 规范链接，并同步更新文档说明。</p>
             <div class="release-bullets" aria-label="版本亮点">
-              <span><i></i>双端深色模式（跟随系统 / 浅色 / 深色）</span>
-              <span><i></i>双端圆角图标 · 透明火苗</span>
-              <span><i></i>Windows 开机自启 + 托盘常驻 + 原生通知</span>
-              <span><i></i>Android 开机自启与后台定时完善</span>
-              <span><i></i>原生 View 自研液态玻璃导航栏（可开关）</span>
-              <span><i></i>更新日志只显示「新增」并按平台过滤</span>
+              <span><i></i>应用内保留检查更新与更新日志</span>
+              <span><i></i>Android 调用系统浏览器跳转夸克网盘</span>
+              <span><i></i>Windows 调用默认浏览器跳转夸克网盘</span>
+              <span><i></i>不再在应用内下载 APK / EXE</span>
+              <span><i></i>官网补回 canonical 规范链接</span>
+              <span><i></i>同步更新 README / 使用说明</span>
             </div>
             <div class="download-actions">
               <a class="btn btn-primary" href="https://pan.quark.cn/s/b5bf6b6afeed" target="_blank" rel="noopener">
-                <svg class="icon"><use href="#i-download"></use></svg>前往夸克网盘下载 v1.5
+                <svg class="icon"><use href="#i-download"></use></svg>前往夸克网盘下载 v1.6
               </a>
               <a class="btn btn-ghost" href="https://github.com/caihongmao-win11/dy-xuhuohua" target="_blank" rel="noopener">
                 <svg class="icon"><use href="#i-code"></use></svg>浏览源码
@@ -1306,14 +1307,14 @@ body.modal-open{overflow:hidden}
 
           <div class="spec-panel" aria-label="版本规格">
             <div class="spec-head">
-              <div class="spec-version"><span class="badge">v1.5</span><strong>续火花助手</strong></div>
+              <div class="spec-version"><span class="badge">v1.6</span><strong>续火花助手</strong></div>
               <span class="spec-latest"><i></i>Latest</span>
             </div>
             <div class="spec-row"><span>应用包名</span><strong>com.rainbowcat.dyxuhuohua</strong></div>
             <div class="spec-row"><span>支持平台</span><strong>Android 8.0+ · Windows 10/11 x64</strong></div>
             <div class="spec-row"><span>最低系统</span><strong>Android 8.0 · API 26</strong></div>
             <div class="spec-row"><span>目标 SDK</span><strong>Android 14 · API 34</strong></div>
-            <div class="spec-row"><span>APK 大小</span><strong>约 240 KB（versionCode 6）</strong></div>
+            <div class="spec-row"><span>APK 大小</span><strong>约 240 KB（versionCode 7）</strong></div>
             <div class="spec-row"><span>Windows 版</span><strong>单文件 exe · 约 70 MB</strong></div>
             <div class="spec-row"><span>签名方案</span><strong>v2 · 与 v1.2 同签名</strong></div>
             <div class="spec-row"><span>开源许可</span><strong>GNU GPL v3.0</strong></div>

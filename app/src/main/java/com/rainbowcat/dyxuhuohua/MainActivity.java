@@ -412,7 +412,7 @@ public class MainActivity extends Activity {
         ubText.setOrientation(LinearLayout.VERTICAL);
         updateBannerTitle = makeText("发现新版本", 14f, C_TEXT, true);
         ubText.addView(updateBannerTitle);
-        updateBannerSub = makeText("点击查看更新日志与下载方式", 11.5f, C_SUB, false);
+        updateBannerSub = makeText("点击查看更新日志与夸克网盘下载", 11.5f, C_SUB, false);
         LinearLayout.LayoutParams ubsLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ubsLp.topMargin = dp(2);
@@ -1012,7 +1012,7 @@ public class MainActivity extends Activity {
         if (hasUpdate) {
             String tag = UpdateChecker.versionKey(latestTag);
             updateBannerTitle.setText("发现新版本 v" + tag);
-            updateBannerSub.setText("点击查看更新日志与下载方式");
+            updateBannerSub.setText("点击查看更新日志与夸克网盘下载");
             updateBanner.setVisibility(View.VISIBLE);
         } else {
             updateBanner.setVisibility(View.GONE);

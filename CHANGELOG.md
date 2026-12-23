@@ -1,5 +1,26 @@
 # 更新日志
 
+## v1.6 — 2026-12-23
+
+### 更新改为浏览器跳转夸克网盘
+
+- Android 端保留应用内「检查更新」、版本信息与「### 新增」更新日志展示，但不再在应用内下载 APK：`SettingsPage` 移除下载进度条、下载状态与安装流程，发现新版本后点击更新按钮改为调用系统浏览器（`Intent.ACTION_VIEW`）打开夸克网盘下载页 `https://pan.quark.cn/s/b5bf6b6afeed`；已是最新版本时打开对应发行说明页
+- Android 端删除 `UpdateDownloader.java`、`UpdateInstaller.java`、`UpdateFileProvider.java`，`AndroidManifest.xml` 同步移除 `REQUEST_INSTALL_PACKAGES` 权限与 `UpdateFileProvider` 声明；`UpdateChecker` 新增 `QUARK_DOWNLOAD_URL` 常量
+- Windows 端保留应用内「检查更新」：`MainForm.CheckUpdatesAsync` 发现新版本时弹出更新日志，确认后调用系统默认浏览器（`Process.Start` + `UseShellExecute`）打开同一夸克网盘下载页；删除 `DownloadWindowsUpdateAsync` 方法
+- 首页更新横幅文案同步改为「点击查看更新日志与夸克网盘下载」；Windows「说明与关于」中的更新说明同步
+
+### 官网与文档同步
+
+- 官网 `docs/index.html` 功能卡片改为「应用内检查更新，浏览器跳转夸克网盘下载」，下载按钮、版本说明与版本规格更新为 v1.6（Android `versionCode 7` / `versionName 1.6`、Windows v1.6）
+- 官网 `<head>` 补回 canonical 规范链接 `<link rel="canonical" href="https://dy-xuhuohua.chm666.top/">`
+- README、使用说明与 `windows/README.md` 同步 v1.6 更新方式：去掉「应用内直接下载 / 立即更新 / 安装未知应用 / 应用内下载 Windows 新版」等旧表述，权限表移除 `REQUEST_INSTALL_PACKAGES`，项目结构与模块职责移除已删除的下载安装类
+
+### 版本号升级
+
+- Android：`versionCode 7` / `versionName 1.6`，APK 输出 `dy-xuhuohua-v1.6.apk`
+- Windows：`1.6` / `1.6.0.0`，单文件产物 `dy-xuhuohua-v1.6-windows-x64.exe`
+- 同一 GitHub 仓库、同一 tag 与 Release 同步上传 Android APK 与 Windows 安装包；Android 继续使用同一 `debug.keystore` 签名，可直接覆盖升级
+
 ## v1.5 — 2026-12-19
 
 ### 双端深色模式与新外观
