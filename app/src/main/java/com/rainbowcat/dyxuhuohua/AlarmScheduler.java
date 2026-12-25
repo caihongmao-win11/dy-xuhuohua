@@ -30,6 +30,7 @@ public class AlarmScheduler {
     public static final String KEY_API_URL = "api_url";
     public static final String KEY_API_MODEL = "api_model";
     public static final String KEY_FRIEND_COUNT = "friend_count";
+    public static final String KEY_SEND_GAP = "send_gap_ms";
     public static final String KEY_GLASS_NAV = "glass_nav_enabled";
     public static final String KEY_THEME_MODE = "theme_mode";
 

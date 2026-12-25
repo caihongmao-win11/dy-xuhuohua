@@ -7,10 +7,17 @@
   var expectedFriends = parseInt(cfg.expectedFriends || "0", 10) || 0;
   if (expectedFriends < 0) expectedFriends = 0;
   if (expectedFriends > maxFriends) expectedFriends = maxFriends;
+  // v1.7：好友之间的停顿可配置（默认 0.9 秒，范围 0.3–5 秒），旧宿主不传时使用默认值
+  var friendGapMs = parseInt(cfg.friendGapMs || "900", 10);
+  if (!(friendGapMs >= 300)) friendGapMs = 900;
+  if (friendGapMs > 5000) friendGapMs = 5000;
   var bridge = window.SparkBridge || {};
   var finished = false;
   var skippedGroups = {};
   var skippedGroupNames = [];
+  var skippedGroupDetails = [];
+  var missingSparkSamples = [];
+  var scanStats = { rowsSeen: 0, rowTitlesSeen: {} };
 
   var SEL = {
     item: '[data-e2e="conversation-item"], .conversationConversationItemwrapper',
@@ -53,6 +60,30 @@
     if (finished) return;
     finished = true;
     try { if (bridge.onDone) bridge.onDone(status, msg || ""); } catch (e) {}
+  }
+  /**
+   * v1.7：把扫描到的好友列表与逐人发送状态回传给宿主（Android / Windows 均向后兼容，
+   * 旧版宿主没有 onFriends 时静默忽略）。
+   * list 元素：{ name, displayName, days, blank, status: "pending"|"sending"|"sent"|"failed"|"skipped", reason }
+   */
+  function notifyFriends(list) {
+    try {
+      if (!bridge.onFriends) return;
+      bridge.onFriends(JSON.stringify({
+        ts: Date.now(),
+        skippedGroups: (typeof skippedGroupList === "function" ? skippedGroupList() : []),
+        friends: (list || []).map(function (c) {
+          return {
+            name: String(c.name || ""),
+            displayName: String(c.displayName || c.name || ""),
+            days: Number(c.days) || 0,
+            blank: !!c.blank,
+            status: String(c.status || "pending"),
+            reason: String(c.reason || "")
+          };
+        })
+      }));
+    } catch (e) {}
   }
   function sleep(ms) {
     return new Promise(function (r) { setTimeout(r, ms); });
@@ -106,35 +137,90 @@
       try { el.dispatchEvent(new MouseEvent("mousedown", opt)); } catch (e) {}
       try { el.dispatchEvent(new MouseEvent("mouseup", opt)); } catch (e) {}
       el.dispatchEvent(new MouseEvent("click", opt));
-      if (typeof el.click === "function") {
-        try { el.click(); } catch (e) {}
-      }
+      // v1.7：不再额外调用 el.click()，避免一次操作触发两次点击（防止误触双击/重复发送）
       return true;
     } catch (e) { return false; }
   }
+  var _loginCache = { t: 0, v: false };
   function loginPromptVisible() {
-    if (document.querySelector('#douyin_login_comp_scan_code_qrcode')) return true;
-    var txt = (document.body && document.body.innerText) || "";
-    var hasEditor = visibleAll(SEL.editor).length > 0;
-    if (/扫码登录|验证码登录|密码登录|手机号登录|请先登录/.test(txt) && !hasEditor) return true;
-    return false;
+    var now = Date.now();
+    if (now - _loginCache.t < 500) return _loginCache.v;
+    _loginCache.t = now;
+    var v = false;
+    try {
+      if (document.querySelector('#douyin_login_comp_scan_code_qrcode')) {
+        v = true;
+      } else {
+        var hasEditor = visibleAll(SEL.editor).length > 0;
+        if (!hasEditor) {
+          var txt = (document.body && document.body.innerText) || "";
+          if (/扫码登录|验证码登录|密码登录|手机号登录|请先登录/.test(txt)) v = true;
+        }
+      }
+    } catch (e) {}
+    _loginCache.v = v;
+    return v;
   }
-  async function waitFor(fn, timeoutMs, intervalMs) {
-    var start = Date.now();
-    var step = intervalMs || 250;
-    while (Date.now() - start < timeoutMs) {
-      if (finished) return null;
-      if (loginPromptVisible()) {
-        done("login_required", "抖音网页版登录已失效");
-        return null;
+  /**
+   * v1.7：等待条件成立。轮询间隔默认 120ms，同时用 MutationObserver 监听 DOM 变化，
+   * 条件一满足立即返回（不再固定等满上一版的 250–350ms），整体速度明显更快。
+   */
+  // 扫描会话列表期间为 true：虚拟列表挂载新行会触发大量 DOM 变更，此时不能让 MutationObserver 提前判定「滚动完成」
+  var _quietScan = false;
+  function waitFor(fn, timeoutMs, intervalMs) {
+    return new Promise(function (resolve) {
+      var step = intervalMs || 120;
+      var deadline = Date.now() + timeoutMs;
+      var over = false;
+      var timer = null;
+      var obs = null;
+      var lastCheck = 0;
+      function finish(v) {
+        if (over) return;
+        over = true;
+        try { if (timer) clearTimeout(timer); } catch (e) {}
+        try { if (obs) obs.disconnect(); } catch (e) {}
+        resolve(v);
+      }
+      function check() {
+        if (over) return true;
+        if (finished) { finish(null); return true; }
+        if (loginPromptVisible()) {
+          done("login_required", "抖音网页版登录已失效");
+          finish(null);
+          return true;
+        }
+        try {
+          var v = fn();
+          if (v) { finish(v); return true; }
+        } catch (e) {}
+        if (Date.now() >= deadline) { finish(null); return true; }
+        return false;
+      }
+      function schedule(ms) {
+        if (over) return;
+        try { if (timer) clearTimeout(timer); } catch (e) {}
+        timer = setTimeout(function () {
+          if (over) return;
+          if (check()) return;
+          schedule(step);
+        }, ms);
       }
       try {
-        var v = fn();
-        if (v) return v;
+        if (typeof MutationObserver !== "undefined" && document.documentElement && !_quietScan) {
+          obs = new MutationObserver(function () {
+            if (over) return;
+            var now = Date.now();
+            if (now - lastCheck < 50) return;
+            lastCheck = now;
+            if (check()) return;
+            schedule(Math.min(step, 60));
+          });
+          obs.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+        }
       } catch (e) {}
-      await sleep(step);
-    }
-    return null;
+      if (!check()) schedule(step);
+    });
   }
   function parseDays(text) {
     var t = String(text || "").trim();
@@ -169,13 +255,22 @@
     }
     return "";
   }
-  function rememberSkippedGroup(name) {
+  function rememberSkippedGroup(name, days) {
     var clean = String(name || "").replace(/\s+/g, " ").trim();
     if (!clean) return false;
     var key = norm(clean);
-    if (!key || skippedGroups[key]) return false;
+    var d = parseInt(days || "0", 10) || 0;
+    if (!key) return false;
+    if (skippedGroups[key]) {
+      // 已记录过：补全火花天数即可
+      for (var si = 0; si < skippedGroupDetails.length; si++) {
+        if (norm(skippedGroupDetails[si].name) === key && d > skippedGroupDetails[si].days) skippedGroupDetails[si].days = d;
+      }
+      return false;
+    }
     skippedGroups[key] = true;
     skippedGroupNames.push(clean);
+    skippedGroupDetails.push({ name: clean, days: d });
     return true;
   }
   // 抖音群聊会话标题末尾带成员数后缀，例如「同学群 (12)」；普通昵称一般不会以 (N) 结尾。
@@ -386,28 +481,58 @@
     } catch (e) {}
     return document.scrollingElement || document.documentElement;
   }
+  /** v1.7：头像地址去掉查询参数（签名 token 会变），用于区分同名 / 空白昵称好友。 */
+  function avatarKey(src) {
+    var s = String(src || "");
+    var q = s.indexOf("?");
+    if (q >= 0) s = s.slice(0, q);
+    return s;
+  }
+  function candidateKey(rawName, avatar, extra) {
+    var n = norm(rawName);
+    if (n) return n.length > 24 ? (n + "|" + avatarKey(avatar).slice(-24)) : n;
+    var ak = avatarKey(avatar);
+    if (ak) return "blank:" + ak;
+    return "blank:" + String(extra || "");
+  }
   function collectCandidates(includeOffscreen) {
     var out = [];
     var seen = {};
     var items = includeOffscreen ? renderedAll(SEL.item) : visibleAll(SEL.item);
     for (var i = 0; i < items.length; i++) {
       var item = items[i];
-      var title = getItemTitle(item);
-      if (!title) continue;
+      var rawTitle = getItemTitle(item);
+      // 空白昵称好友标题为空：不能直接丢弃，按空白昵称候选处理
       var days = getSparkDaysFromItem(item);
+      if (days <= 0) {
+        // 诊断：行内文本含「火花 / 连续」却没识别出天数时记录一次，方便排查漏识别
+        var rawTxt = "";
+        try { rawTxt = String(item.innerText || item.textContent || "").replace(/\s+/g, " ").trim(); } catch (e2) {}
+        if (rawTxt && /火花|连续/.test(rawTxt) && seen["__nostreak__" + rawTxt] !== true) {
+          seen["__nostreak__" + rawTxt] = true;
+          if (missingSparkSamples.length < 15) missingSparkSamples.push(rawTxt.slice(0, 30));
+        }
+      }
       var groupEv = getItemGroupEvidence(item);
       if (groupEv) {
         // 群聊会话一律跳过，不参与识别、计数和发送
-        var skipName = norm(title) ? title : "空白昵称群聊";
-        if (days > 0 && rememberSkippedGroup(skipName)) {
-          log("已跳过群聊「" + skipName + "」（" + groupEv + "），不识别群火花");
+        var skipName = norm(rawTitle) ? rawTitle : "空白昵称群聊";
+        if (days > 0) {
+          var firstSkip = rememberSkippedGroup(skipName, days);
+          if (firstSkip) log("已跳过群聊「" + skipName + "」（" + groupEv + "，" + days + "天），不识别群火花");
         }
         continue;
       }
       if (days <= 0) continue;
+      var title = String(rawTitle || "").trim();
       var blank = !norm(title);
-      var avatar = blank ? getItemAvatarSrc(item) : "";
-      var key = blank ? ("blank:" + avatar) : norm(title);
+      var avatar = getItemAvatarSrc(item);
+      var extra = "";
+      if (blank) {
+        try { extra = String(item.innerText || item.textContent || "").replace(/\s+/g, " ").trim().slice(0, 40); } catch (e3) {}
+        if (!extra && !avatar) extra = "row" + i;
+      }
+      var key = candidateKey(title, avatar, extra);
       if (!key || seen[key]) continue;
       seen[key] = true;
       out.push({
@@ -425,8 +550,7 @@
     var added = 0;
     for (var i = 0; i < fresh.length; i++) {
       var c = fresh[i];
-      var key = norm(c.name);
-      if (!key) key = c.blank ? ("blank:" + (c.avatar || "")) : "";
+      var key = candidateKey(c.name, c.avatar, c.displayName);
       if (!key) continue;
       if (!allMap[key]) {
         allMap[key] = {
@@ -463,6 +587,49 @@
       }
     } catch (e) {}
   }
+  /** 把当前已识别的候选整理成与 notifyFriends 一致的结构（含 avatar 供后续定位会话）。 */
+  function pendingList(map) {
+    return Object.keys(map).map(function (k) {
+      var c = map[k];
+      return {
+        name: c.name,
+        displayName: c.displayName || c.name,
+        blank: !!c.blank,
+        avatar: c.avatar || "",
+        days: c.days || 0,
+        status: "pending",
+        reason: ""
+      };
+    }).sort(function (a, b) { return (b.days || 0) - (a.days || 0); });
+  }
+  /** v1.7：滚动后等待会话列表重新渲染稳定（虚拟列表异步挂载行、火花标识异步填充），避免翻页太快漏行。 */
+  /** v1.7：等会话列表渲染稳定（异步挂载行、火花标识异步填充），避免翻页太快漏行。 */
+  async function waitListRenderSettled(container, minMs, maxMs) {
+    var start = Date.now();
+    var lastSig = "";
+    var stableSince = 0;
+    while (Date.now() - start < maxMs) {
+      if (finished) return;
+      var its = renderedAll(SEL.item);
+      var txtLen = 0;
+      for (var k = 0; k < its.length; k++) {
+        txtLen += String(its[k].innerText || its[k].textContent || "").length;
+      }
+      var sig = container.scrollTop + "|" + its.length + "|" + txtLen + "|"
+        + (its.length ? (Math.round(its[0].getBoundingClientRect().top) + "," + Math.round(its[its.length - 1].getBoundingClientRect().top)) : "");
+      if (sig !== lastSig) {
+        lastSig = sig;
+        stableSince = Date.now();
+      } else if (Date.now() - start >= minMs && Date.now() - stableSince >= 150) {
+        return;
+      }
+      await sleep(50);
+    }
+  }
+  /** v1.7：扫描过程中被跳过的群聊（带火花），返回清单一并回传宿主，便于核对「漏了谁」。 */
+  function skippedGroupList() {
+    return skippedGroupDetails.map(function (g) { return { name: g.name, days: g.days || 1 }; });
+  }
   async function scanConversationListForSparks() {
     var map = {};
     // 抖音网页版会话列表是分批懒加载的：先等首批/后台数据加载稳定，避免只扫到最初几十条
@@ -472,46 +639,47 @@
         var settleStart = Date.now();
         var lastSig = "";
         var stableSince = Date.now();
-        while (Date.now() - settleStart < 8000) {
-          var sig = settleContainer.scrollHeight + ":" + all(SEL.item).length;
+        while (Date.now() - settleStart < 6000) {
+          if (finished) return pendingList(map);
+          var sig = settleContainer.scrollHeight + ":" + renderedAll(SEL.item).length;
           if (sig !== lastSig) {
             lastSig = sig;
             stableSince = Date.now();
-          } else if (Date.now() - stableSince >= 1200) {
+          } else if (Date.now() - stableSince >= 700) {
             break;
           }
-          await sleep(350);
+          await sleep(120);
         }
       }
     } catch (e) {}
     mergeCandidates(map, collectCandidates(true));
+    notifyFriends(pendingList(map));
     log("扫描会话列表（仅识别一对一好友，自动跳过群聊）：当前渲染 " + renderedAll(SEL.item).length + " 个会话，带火花好友 " + Object.keys(map).length + " 位" + (skippedGroupNames.length ? "，已跳过群聊 " + skippedGroupNames.length + " 个" : ""));
-    if (expectedFriends > 0) {
-      log("已设置火花好友总数：" + expectedFriends + " 位，找齐后立即停止向下翻页");
-    } else {
-      log("未设置火花好友总数，将向下翻页扫描到列表底部");
-    }
+    log("自动统计火花好友数量：无需手动填写，向下翻页扫描到列表底部后按实际人数发送");
 
     var container = getListContainer();
     if (!container) {
       log("未找到会话列表滚动容器，仅扫描当前已渲染会话");
-      return Object.keys(map).map(function (k) { return map[k]; });
+      return pendingList(map);
     }
 
     // 回到列表顶部
     try { container.scrollTop = 0; } catch (e) {}
     try { container.dispatchEvent(new Event("scroll", { bubbles: true })); } catch (e) {}
-    await sleep(420);
+    await waitListRenderSettled(container, 200, 900);
     mergeCandidates(map, collectCandidates(true));
 
     var pages = 0;
-    var reachedTarget = expectedFriends > 0 && Object.keys(map).length >= expectedFriends;
-    for (var step = 0; step < 180 && !reachedTarget; step++) {
+    _quietScan = true;
+    for (var step = 0; step < 180; step++) {
+      if (finished) { _quietScan = false; return pendingList(map); }
+      if (loginPromptVisible()) { _quietScan = false; done("login_required", "抖音网页版登录已失效"); return pendingList(map); }
       var itemsBefore = renderedAll(SEL.item);
       var firstTopBefore = itemsBefore.length ? itemsBefore[0].getBoundingClientRect().top : 0;
       var lastTopBefore = itemsBefore.length ? itemsBefore[itemsBefore.length - 1].getBoundingClientRect().top : 0;
       var topBefore = container.scrollTop;
-      var pagePx = Math.max(220, Math.floor(Math.max(container.clientHeight, 300) * 0.82));
+      // 每次滚动约 0.72 屏，保留约三成重叠，虚拟列表也不会漏行
+      var pagePx = Math.max(200, Math.floor(Math.max(container.clientHeight, 300) * 0.72));
       var added = 0;
       var moved = false;
 
@@ -527,62 +695,55 @@
       // 方式 1：直接滚动列表容器（真正滚动的是它时优先用这种，不叠加额外位移）
       try { container.scrollTop = Math.min(container.scrollHeight, topBefore + pagePx); } catch (e) {}
       try { container.dispatchEvent(new Event("scroll", { bubbles: true })); } catch (e) {}
-      await sleep(360);
-      added += mergeCandidates(map, collectCandidates(true));
+      await waitFor(function () { return pageMoved(); }, 320, 35);
       moved = pageMoved();
 
       // 方式 2：容器没有响应时，派发滚轮事件兼容只监听 wheel 的虚拟列表
       if (!moved) {
         fireListWheel(container, pagePx);
-        await sleep(320);
-        added += mergeCandidates(map, collectCandidates(true));
+        await waitFor(function () { return pageMoved(); }, 300, 35);
         moved = pageMoved();
       }
 
       // 方式 3：仍没有响应时，把当前最后一个会话滚入视图，兼容真正滚动的是祖先容器
       if (!moved) {
         scrollLastItemToEnd();
-        await sleep(360);
-        added += mergeCandidates(map, collectCandidates(true));
+        await waitFor(function () { return pageMoved(); }, 320, 35);
         moved = pageMoved();
       }
+      // 等新挂载的行与火花标识渲染稳定后再收集（避免翻页太快漏行）
+      await waitListRenderSettled(container, 200, 1000);
+      added += mergeCandidates(map, collectCandidates(true));
 
       var topAfter = container.scrollTop;
       var newHeight = container.scrollHeight;
       var atBottom = topAfter + Math.max(container.clientHeight, 1) >= newHeight - 6;
       pages++;
 
+      if (added > 0) notifyFriends(pendingList(map));
       if (added > 0 || pages === 1 || pages % 3 === 0) {
         log("向下翻页第 " + pages + " 页：累计发现带火花好友 " + Object.keys(map).length + " 位"
           + (added > 0 ? "（新增 " + added + "）" : "")
           + (skippedGroupNames.length ? "，已跳过群聊 " + skippedGroupNames.length + " 个" : ""));
-        progress(Math.min(40, 28 + pages), "扫描会话列表第 " + pages + " 页，已发现 " + Object.keys(map).length + " 位火花好友…");
-      }
-
-      if (expectedFriends > 0 && Object.keys(map).length >= expectedFriends) {
-        reachedTarget = true;
-        break;
+        progress(Math.min(40, 26 + pages), "扫描会话列表第 " + pages + " 页，已发现 " + Object.keys(map).length + " 位火花好友…");
       }
 
       if (atBottom) {
         // 到达当前已加载列表底部：列表还会分页懒加载，持续等待并用轻微上下滚动触发加载，
-        // 直到长时间没有新会话出现才认为真的到底（避免只识别到前 15 位就提前结束）。
-        var waitingTarget = expectedFriends > 0 && Object.keys(map).length < expectedFriends;
-        var quietMs = waitingTarget ? 15000 : 9000;
+        // 直到一段时间没有新会话出现才认为真的到底（避免只识别到部分好友就提前结束）。
+        var quietMs = 9000;
         var waitStart = Date.now();
         var baseHeight = container.scrollHeight;
         var progressed = false;
         var noticeLogged = false;
         while (Date.now() - waitStart < quietMs) {
-          await sleep(550);
+          if (finished) { _quietScan = false; return pendingList(map); }
+          await sleep(240);
           var added2 = mergeCandidates(map, collectCandidates(true));
           var heightNow = container.scrollHeight;
-          if (expectedFriends > 0 && Object.keys(map).length >= expectedFriends) {
-            reachedTarget = true;
-            break;
-          }
           if (added2 > 0 || heightNow > baseHeight + 4) {
             progressed = true;
+            notifyFriends(pendingList(map));
             log("会话列表继续加载：累计发现带火花好友 " + Object.keys(map).length + " 位" + (skippedGroupNames.length ? "，已跳过群聊 " + skippedGroupNames.length + " 个" : ""));
             break;
           }
@@ -593,36 +754,43 @@
           // 轻微上滚再回到底部，触发虚拟列表 / 懒加载监听
           try { container.scrollTop = Math.max(0, container.scrollHeight - container.clientHeight - 240); } catch (e) {}
           try { container.dispatchEvent(new Event("scroll", { bubbles: true })); } catch (e) {}
-          await sleep(140);
+          await sleep(70);
           try { container.scrollTop = container.scrollHeight; } catch (e) {}
           try { container.dispatchEvent(new Event("scroll", { bubbles: true })); } catch (e) {}
           fireListWheel(container, pagePx);
           scrollLastItemToEnd();
         }
-        if (reachedTarget) break;
-        if (progressed) continue;
+        if (progressed) {
+          await waitListRenderSettled(container, 160, 800);
+          mergeCandidates(map, collectCandidates(true));
+          continue;
+        }
         var finalAdded = mergeCandidates(map, collectCandidates(true));
         if (finalAdded > 0) continue;
         break;
       } else if (!moved) {
+        // 滚动没有响应时，可能列表正在加载：多等一会儿确认没有新内容再结束，避免提前收尾
+        await sleep(900);
         var added4 = mergeCandidates(map, collectCandidates(true));
         if (added4 > 0) continue;
+        if (container.scrollHeight > newHeight + 4) continue;
         break;
       }
     }
 
-    var result = Object.keys(map).map(function (k) { return map[k]; });
-    var skipText = skippedGroupNames.length ? "，已忽略群聊 " + skippedGroupNames.length + " 个" : "";
-    if (reachedTarget) {
-      log("会话列表扫描完成：已达到设定的 " + expectedFriends + " 位火花好友（实际发现 " + result.length + " 位），共向下翻页 " + pages + " 次，停止继续向下识别" + skipText);
-    } else if (expectedFriends > 0 && result.length < expectedFriends) {
-      log("会话列表扫描完成：已到列表底部并等待加载，共向下翻页 " + pages + " 次，发现带火花好友 " + result.length + " 位（少于设定的 " + expectedFriends + " 位，请确认「火花好友总数」是否填多或是否有被折叠的会话）" + skipText);
-    } else {
-      log("会话列表扫描完成：共向下翻页 " + pages + " 次，发现带火花好友 " + result.length + " 位" + skipText);
+    _quietScan = false;
+    var result = pendingList(map);
+    var skipText = skippedGroupNames.length ? "，已忽略群聊 " + skippedGroupNames.length + " 个（" + skippedGroupNames.join("、") + "）" : "";
+    log("会话列表扫描完成：共向下翻页 " + pages + " 次，自动识别到火花好友 " + result.length + " 位" + skipText);
+    log("已识别火花好友名单：" + result.map(function (f) {
+      return (f.displayName || f.name) + "(" + f.days + "天)";
+    }).join("、"));
+    if (missingSparkSamples.length) {
+      log("诊断：以下会话行文本含「火花/连续」但未识别出天数（可能被漏识别）：" + missingSparkSamples.join(" ｜ "));
     }
     try { container.scrollTop = 0; } catch (e) {}
     try { container.dispatchEvent(new Event("scroll", { bubbles: true })); } catch (e) {}
-    await sleep(300);
+    await sleep(150);
     return result;
   }
   function findConversationByName(name) {
@@ -659,19 +827,20 @@
     var item = findConversationByCandidate(c);
     if (item) {
       try { item.scrollIntoView({ block: "center", inline: "nearest" }); } catch (e) {}
-      await sleep(180);
+      await sleep(80);
       if (visible(item) || rendered(item)) return item;
     }
     var container = getListContainer();
     if (!container) return item;
     try { container.scrollTop = 0; } catch (e) {}
     try { container.dispatchEvent(new Event("scroll", { bubbles: true })); } catch (e) {}
-    await sleep(350);
+    await sleep(140);
     for (var step = 0; step < 180; step++) {
+      if (finished) return null;
       item = findConversationByCandidate(c);
       if (item) {
         try { item.scrollIntoView({ block: "center", inline: "nearest" }); } catch (e) {}
-        await sleep(180);
+        await sleep(80);
         if (visible(item) || rendered(item)) return item;
       }
       var itemsBefore = renderedAll(SEL.item);
@@ -690,31 +859,34 @@
       }
       try { container.scrollTop = Math.min(container.scrollHeight, before + pagePx); } catch (e) {}
       try { container.dispatchEvent(new Event("scroll", { bubbles: true })); } catch (e) {}
-      await sleep(360);
+      await waitFor(function () { return pageMoved2(); }, 240, 35);
+      await sleep(35);
       moved2 = pageMoved2();
       if (!moved2) {
         fireListWheel(container, pagePx);
-        await sleep(320);
+        await waitFor(function () { return pageMoved2(); }, 220, 35);
+        await sleep(35);
         moved2 = pageMoved2();
       }
       if (!moved2) {
         scrollLastItemToEnd();
-        await sleep(360);
+        await waitFor(function () { return pageMoved2(); }, 240, 35);
+        await sleep(35);
         moved2 = pageMoved2();
       }
       item = findConversationByCandidate(c);
       if (item) {
         try { item.scrollIntoView({ block: "center", inline: "nearest" }); } catch (e) {}
-        await sleep(160);
+        await sleep(80);
         return item;
       }
       var atBottom = container.scrollTop + Math.max(container.clientHeight, 1) >= container.scrollHeight - 6;
       if (atBottom) {
-        await sleep(450);
+        await sleep(220);
         item = findConversationByCandidate(c);
         if (item) {
           try { item.scrollIntoView({ block: "center", inline: "nearest" }); } catch (e) {}
-          await sleep(160);
+          await sleep(80);
           return item;
         }
         break;
@@ -723,7 +895,7 @@
     }
     try { container.scrollTop = 0; } catch (e) {}
     try { container.dispatchEvent(new Event("scroll", { bubbles: true })); } catch (e) {}
-    await sleep(250);
+    await sleep(130);
     return null;
   }
   function setNativeInputValue(inp, value) {
@@ -748,15 +920,16 @@
     if (!input) return false;
     log("会话列表中未直接找到「" + name + "」，改用搜索");
     clickEl(input);
-    input.focus();
-    await sleep(120);
+    try { input.focus(); } catch (e) {}
+    await sleep(70);
     setNativeInputValue(input, "");
-    await sleep(120);
+    await sleep(70);
     setNativeInputValue(input, name);
-    await sleep(1500);
+    await sleep(650);
     var btn = null;
     var tries = 0;
-    while (tries < 12 && !btn) {
+    while (tries < 20 && !btn) {
+      if (finished) return false;
       var btns = visibleAll(SEL.searchChatBtn);
       for (var i = 0; i < btns.length; i++) {
         var t = (btns[i].textContent || "").trim();
@@ -765,7 +938,7 @@
           break;
         }
       }
-      if (!btn) { await sleep(300); tries++; }
+      if (!btn) { await sleep(110); tries++; }
     }
     if (btn) {
       clickEl(btn);
@@ -779,7 +952,7 @@
         }
       }
     }
-    await sleep(1800);
+    await sleep(260);
     return true;
   }
 
@@ -880,7 +1053,7 @@
     var target = norm(message);
     clickEl(editor);
     try { editor.focus(); } catch (e) {}
-    await sleep(120);
+    await sleep(70);
     try {
       document.execCommand("selectAll");
       document.execCommand("delete");
@@ -891,7 +1064,7 @@
         editor.dispatchEvent(new Event("input", { bubbles: true }));
       } catch (e) {}
     }
-    await sleep(100);
+    await sleep(50);
     var lines = message.split(/\r?\n/);
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i];
@@ -923,13 +1096,13 @@
         }
       }
       if (i < lines.length - 1) {
-        await sleep(80);
+        await sleep(30);
         triggerShiftEnter(editor);
-        await sleep(80);
+        await sleep(30);
       }
     }
     editor.dispatchEvent(new Event("change", { bubbles: true }));
-    await sleep(450);
+    await sleep(160);
     var got = norm(editText(editor));
     if (got.indexOf(target) >= 0) {
       log("文案已写入输入框");
@@ -942,7 +1115,7 @@
       editor.dispatchEvent(new ClipboardEvent("paste", {
         bubbles: true, cancelable: true, clipboardData: dt
       }));
-      await sleep(450);
+      await sleep(220);
       if (norm(editText(editor)).indexOf(target) >= 0) {
         log("文案已通过 paste 写入输入框");
         return true;
@@ -972,12 +1145,19 @@
     }
     return null;
   }
+  async function waitEditorCleared(editor, target, timeoutMs) {
+    var deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      await sleep(50);
+      if (norm(editText(editor)).indexOf(target) < 0) return true;
+    }
+    return norm(editText(editor)).indexOf(target) < 0;
+  }
   async function sendMessage(editor) {
     var target = norm(message);
     triggerEnter(editor);
-    await sleep(1300);
-    var after = norm(editText(editor));
-    if (after.indexOf(target) < 0) {
+    // v1.7：改为每 50ms 轮询输入框是否清空，发送成功立即返回，不再固定等 1.3 秒
+    if (await waitEditorCleared(editor, target, 1600)) {
       log("Enter 发送后输入框已清空");
       return true;
     }
@@ -986,13 +1166,14 @@
     if (btn) {
       log("Enter 未清空输入框，改为点击发送按钮");
       clickEl(btn);
-      await sleep(1000);
-      after = norm(editText(editor));
-      if (after.indexOf(target) < 0) return true;
+      if (await waitEditorCleared(editor, target, 1400)) return true;
     }
-    await sleep(700);
-    after = norm(editText(editor));
-    return after.indexOf(target) < 0;
+    var cleared = norm(editText(editor)).indexOf(target) < 0;
+    if (!cleared) {
+      await sleep(400);
+      cleared = norm(editText(editor)).indexOf(target) < 0;
+    }
+    return cleared;
   }
   function diagnose() {
     try {
@@ -1028,7 +1209,7 @@
     // 1. 等待聊天页加载（会话列表或输入框）
     var ready = await waitFor(function () {
       return visibleAll(SEL.item).length > 0 || findEditor();
-    }, 18000, 350);
+    }, 15000, 120);
     if (finished) return;
     if (!ready) {
       diagnose();
@@ -1050,7 +1231,7 @@
     if (!candidates.length) {
       log("会话列表未发现火花标识，尝试逐个检查最近会话的右侧火花天数（自动跳过群聊）");
       progress(31, "正在逐个检查最近会话的火花状态…");
-      var items = visibleAll(SEL.item).slice(0, 6);
+      var items = renderedAll(SEL.item).slice(0, 40);
       for (var i = 0; i < items.length; i++) {
         if (finished) return;
         var nm = getItemTitle(items[i]);
@@ -1061,7 +1242,7 @@
           continue;
         }
         clickEl(items[i]);
-        await sleep(1100);
+        await sleep(420);
         var openGroupEv = isGroupConversationOpen();
         if (openGroupEv) {
           if (rememberSkippedGroup(nm)) log("已跳过群聊「" + nm + "」（" + openGroupEv + "），不识别群火花");
@@ -1096,10 +1277,17 @@
       log("共发现 " + candidates.length + " 位火花好友，本次最多处理前 " + maxFriends + " 位");
       candidates = candidates.slice(0, maxFriends);
     }
-    log("识别到 " + candidates.length + " 位火花好友：" + candidates.map(function (c) {
+    log("自动识别到 " + candidates.length + " 位火花好友：" + candidates.map(function (c) {
       return (c.displayName || c.name) + "(" + c.days + "天)";
     }).join("、"));
     progress(43, "识别到 " + candidates.length + " 位火花好友，准备开始发送…");
+
+    // v1.7：把本轮识别到的好友清单（全部 pending）先同步给宿主，用户列表页可以立即展示
+    for (var pi = 0; pi < candidates.length; pi++) {
+      candidates[pi].status = "pending";
+      candidates[pi].reason = "";
+    }
+    notifyFriends(candidates);
 
     // 4. 依次打开火花会话并发送文案
     var sent = [];
@@ -1110,12 +1298,14 @@
       var dn = c.displayName || c.name;
       log("[" + (idx + 1) + "/" + candidates.length + "] 处理「" + dn + "」");
       progress(45 + Math.floor(idx * 50 / candidates.length), "[" + (idx + 1) + "/" + candidates.length + "] 正在处理「" + dn + "」…");
+      c.status = "sending";
+      notifyFriends(candidates);
 
       var opened = false;
       var item = await findConversationAnywhere(c);
       if (item) {
         clickEl(item);
-        await sleep(1200);
+        await sleep(150);
         opened = true;
       } else if (!c.blank) {
         opened = await searchAndOpen(c.name);
@@ -1124,16 +1314,20 @@
       if (!opened) {
         log("打开「" + dn + "」失败");
         failed.push(dn + "（打开失败）");
+        c.status = "failed"; c.reason = "打开会话失败";
+        notifyFriends(candidates);
         continue;
       }
 
       var titleOk = await waitFor(function () {
         return c.blank ? verifyBlankChatTitle() : verifyChatTitle(c.name);
-      }, 3500, 300);
+      }, 3000, 60);
       if (finished) return;
       if (!titleOk) {
         log("未确认聊天标题为「" + dn + "」，跳过以避免发错人");
         failed.push(dn + "（标题未确认）");
+        c.status = "failed"; c.reason = "聊天标题未确认";
+        notifyFriends(candidates);
         continue;
       }
       // 发送前最后一道群聊安全闸：即使扫描阶段漏判，打开后发现是群聊也绝不写入和发送
@@ -1141,16 +1335,20 @@
       if (groupOpenEv) {
         rememberSkippedGroup(dn);
         log("检测到「" + dn + "」是群聊（" + groupOpenEv + "），已跳过，不发送");
+        c.status = "skipped"; c.reason = "群聊已跳过";
+        notifyFriends(candidates);
         continue;
       }
       var panelDays = readPanelSparkDays();
       log("已确认「" + dn + "」" + (panelDays > 0 ? "，面板显示火花 " + panelDays + " 天" : ""));
 
-      var editor = await waitFor(function () { return findEditor(); }, 6000, 300);
+      var editor = await waitFor(function () { return findEditor(); }, 5000, 60);
       if (finished) return;
       if (!editor) {
         log("未找到「" + dn + "」的输入框");
         failed.push(dn + "（无输入框）");
+        c.status = "failed"; c.reason = "未找到输入框";
+        notifyFriends(candidates);
         continue;
       }
       var filled = await fillEditor(editor);
@@ -1158,6 +1356,8 @@
       if (!filled) {
         log("「" + dn + "」输入框写入文案失败");
         failed.push(dn + "（写入失败）");
+        c.status = "failed"; c.reason = "写入文案失败";
+        notifyFriends(candidates);
         continue;
       }
       var ok = await sendMessage(editor);
@@ -1165,14 +1365,17 @@
       if (ok) {
         log("✓ 已向「" + dn + "」发送");
         sent.push(dn);
+        c.status = "sent"; c.reason = "";
       } else {
         log("✕ 向「" + dn + "」发送后输入框未清空");
         failed.push(dn + "（发送失败）");
+        c.status = "failed"; c.reason = "发送后输入框未清空";
       }
+      notifyFriends(candidates);
       progress(45 + Math.floor((idx + 1) * 50 / candidates.length),
         "已完成 " + (idx + 1) + "/" + candidates.length + "（成功 " + sent.length + " 位）");
       if (idx < candidates.length - 1) {
-        await sleep(1800); // 多个好友之间留出间隔，降低风控概率
+        await sleep(friendGapMs); // 好友间隔可配置（默认 0.9 秒），留出间隔降低风控概率
       }
     }
 

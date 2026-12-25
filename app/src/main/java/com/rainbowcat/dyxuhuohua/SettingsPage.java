@@ -50,7 +50,8 @@ public class SettingsPage {
     private static int C_HINT = 0xFFA8ADB6;
     private static int C_LINE = 0xFFF0F1F4;
     private static int C_INPUT = 0xFFF5F7FA;
-    private static int C_PRIMARY = 0xFF3482FF;
+    private static int C_PRIMARY = 0xFF17A65A;
+    private static int C_ON_PRIMARY = 0xFFFFFFFF;
     private static int C_PRIMARY_PRESS = 0xFF2B6FE0;
     private static int C_PRIMARY_TINT = 0xFFEAF2FF;
     private static int C_PRIMARY_TINT_PRESS = 0xFFDCE9FF;
@@ -98,7 +99,7 @@ public class SettingsPage {
     private Switch autoCheckSw;
 
     private Listener listener;
-    private String currentVersion = "1.6";
+    private String currentVersion = "1.7";
     private String latestTag = "";
     private String latestName = "";
     private String latestBody = "";
@@ -136,6 +137,7 @@ public class SettingsPage {
         C_LINE = p.line;
         C_INPUT = p.input;
         C_PRIMARY = p.primary;
+        C_ON_PRIMARY = p.onPrimary;
         C_PRIMARY_PRESS = p.primaryPress;
         C_PRIMARY_TINT = p.primaryTint;
         C_PRIMARY_TINT_PRESS = p.primaryTintPress;
@@ -286,9 +288,8 @@ public class SettingsPage {
     private LinearLayout makeCard() {
         LinearLayout card = new LinearLayout(activity);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(rounded(C_CARD, 22));
-        card.setPadding(dp(16), dp(15), dp(16), dp(15));
-        card.setElevation(dp(0.6f));
+        card.setBackground(rounded(C_CARD, 20));
+        card.setPadding(dp(18), dp(16), dp(18), dp(16));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = dp(2);
@@ -353,7 +354,7 @@ public class SettingsPage {
 
         ImageView iv = new ImageView(activity);
         iv.setImageResource(iconRes);
-        iv.setColorFilter(primary ? 0xFFFFFFFF : C_PRIMARY);
+        iv.setColorFilter(primary ? C_ON_PRIMARY : C_PRIMARY);
         iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(17), dp(17));
         btn.addView(iv, ilp);
@@ -361,7 +362,7 @@ public class SettingsPage {
         TextView tv = new TextView(activity);
         tv.setText(text);
         tv.setTextSize(14f);
-        tv.setTextColor(primary ? 0xFFFFFFFF : C_PRIMARY);
+        tv.setTextColor(primary ? C_ON_PRIMARY : C_PRIMARY);
         tv.setTypeface(Typeface.DEFAULT_BOLD);
         tv.setIncludeFontPadding(false);
         tv.setSingleLine(true);
@@ -400,7 +401,7 @@ public class SettingsPage {
         titleCol.setOrientation(LinearLayout.VERTICAL);
         TextView title = makeText("设置", 28f, C_TEXT, true);
         titleCol.addView(title);
-        TextView sub = makeText("关于软件、交流赞赏与版本更新", 13f, C_SUB, false);
+        TextView sub = makeText("版本更新、账号登录、外观主题与关于", 13f, C_SUB, false);
         setMargins(sub, 0, 4, 0, 0);
         titleCol.addView(sub);
         header.addView(titleCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -412,7 +413,6 @@ public class SettingsPage {
         closeBtn.setFocusable(true);
         closeBtn.setBackground(pillSelector(C_CARD, C_INPUT, 20));
         closeBtn.setPadding(dp(12), dp(8), dp(12), dp(8));
-        closeBtn.setElevation(dp(1));
         ImageView closeIcon = new ImageView(activity);
         closeIcon.setImageResource(R.drawable.ic_close);
         closeIcon.setColorFilter(C_SUB);
@@ -435,7 +435,6 @@ public class SettingsPage {
         updateCard.setOrientation(LinearLayout.VERTICAL);
         updateCard.setBackground(gradient(C_UPDATE_START, C_UPDATE_END, 24, C_UPDATE_BORDER));
         updateCard.setPadding(dp(18), dp(17), dp(18), dp(17));
-        updateCard.setElevation(dp(0.8f));
         LinearLayout.LayoutParams uclp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         uclp.topMargin = dp(18);
@@ -530,7 +529,7 @@ public class SettingsPage {
         LinearLayout.LayoutParams cblp = new LinearLayout.LayoutParams(0, dp(46), 1f);
         btnRow.addView(checkBtn, cblp);
 
-        downloadBtn = makeActionPill("前往夸克网盘下载", R.drawable.ic_download, false, 46);
+        downloadBtn = makeActionPill("前往官网下载", R.drawable.ic_download, false, 46);
         downloadBtnLabel = (TextView) downloadBtn.getChildAt(1);
         downloadBtn.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { handleUpdateButtonClick(); }
@@ -540,7 +539,7 @@ public class SettingsPage {
         btnRow.addView(downloadBtn, dblp);
         updateCard.addView(btnRow);
 
-        updateHintTv = makeText("发现新版本后将调用系统浏览器打开夸克网盘下载页；当前版本已是最新时，将打开发行说明页。",
+        updateHintTv = makeText("发现新版本后将调用系统浏览器打开官网下载页（dy-xuhuohua.chm666.top）；当前版本已是最新时，将打开发行说明页。",
                 11.5f, C_SUB, false);
         updateHintTv.setLineSpacing(dp(2), 1f);
         setMargins(updateHintTv, 0, 10, 0, 0);
@@ -640,7 +639,7 @@ public class SettingsPage {
             final String mode = modes[i];
             boolean selected = mode.equals(currentMode);
             TextView option = makeText(labels[i], 13.5f,
-                    selected ? 0xFFFFFFFF : C_SUB, selected);
+                    selected ? C_ON_PRIMARY : C_SUB, selected);
             option.setGravity(Gravity.CENTER);
             option.setClickable(true);
             option.setFocusable(true);
@@ -711,7 +710,7 @@ public class SettingsPage {
         aboutCard.addView(aboutDesc);
         addDivider(aboutCard);
         aboutCard.addView(makeLinkRow(R.drawable.ic_globe, "官方网站",
-                "caihongmao-win11.github.io/dy-xuhuohua", UpdateChecker.SITE_URL));
+                "dy-xuhuohua.chm666.top", UpdateChecker.SITE_URL));
         addDivider(aboutCard);
         aboutCard.addView(makeLinkRow(R.drawable.ic_book, "使用说明",
                 "安装、权限、定时与故障排查完整教程", UpdateChecker.GUIDE_URL));
@@ -730,7 +729,7 @@ public class SettingsPage {
                 "在首页点「手机号登录抖音」，输入手机号与短信验证码完成登录，Cookie 仅保存在本机。"));
         addDivider(guideCard);
         guideCard.addView(makeStepRow("2", "配置并授权",
-                "设置火花好友总数、文案与发送时间；在首页「运行权限」开启后台弹出页面、精确闹钟、电池无限制与通知权限，HyperOS 再允许自启动。"));
+                "设置文案、发送时间与好友间隔；火花好友数量自动统计，无需手动填写；在首页「运行权限」开启后台弹出页面、精确闹钟、电池无限制与通知权限，HyperOS 再允许自启动。"));
         addDivider(guideCard);
         guideCard.addView(makeStepRow("3", "测试并开启定时",
                 "先点「立即测试」确认日志显示发送成功，再打开「启用每日自动发送」并点击底部「保存设置」。"));
@@ -913,7 +912,7 @@ public class SettingsPage {
 
     private LinearLayout makeStepRow(String num, String title, String desc) {
         LinearLayout row = makeRow();
-        TextView badge = makeText(num, 12f, 0xFFFFFFFF, true);
+        TextView badge = makeText(num, 12f, C_ON_PRIMARY, true);
         badge.setGravity(Gravity.CENTER);
         badge.setBackground(rounded(C_PRIMARY, 14));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(26), dp(26));
@@ -1102,15 +1101,15 @@ public class SettingsPage {
         lastCheckTv.setText(fmtLastCheck(lastCheckTime));
 
         if (downloadBtnLabel != null) {
-            downloadBtnLabel.setText(available ? "前往夸克网盘下载" : "打开发行页");
+            downloadBtnLabel.setText(available ? "前往官网下载" : "打开发行页");
         }
         notifyListener();
     }
 
     private void handleUpdateButtonClick() {
-        // v1.6 起不再在应用内下载 APK：调用系统浏览器打开夸克网盘分享页。
+        // v1.7 起不在应用内下载 APK：调用系统浏览器打开官网下载页（页面内可选夸克 / 迅雷网盘）。
         if (hasUpdateAvailable()) {
-            openUrl(UpdateChecker.QUARK_DOWNLOAD_URL);
+            openUrl(UpdateChecker.DOWNLOAD_PAGE_URL);
             return;
         }
         openUrl(latestUrl.length() > 0 ? latestUrl : UpdateChecker.RELEASES_URL);

@@ -64,7 +64,7 @@ public class WebTaskActivity extends Activity {
     private static int COLOR_CONTROL_BG = 0xFFF2F3F5;
 
     private static final long TASK_TIMEOUT_MS = 900000L;
-    private static final long PAGE_SETTLE_MS = 5500L;
+    private static final long PAGE_SETTLE_MS = 2500L; // v1.7：页面加载后等待渲染的时间减半，脚本内部仍有 waitFor 就绪检测
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ArrayList<String> uiLogs = new ArrayList<String>();
@@ -84,7 +84,7 @@ public class WebTaskActivity extends Activity {
     private String apiUrl = "";
     private String apiModel = "";
     private String sparkJs = "";
-    private int friendCount = 0;
+    private int friendGapMs = 900;
 
     private volatile boolean finished = false;
     private boolean pageLoaded = false;
@@ -127,9 +127,9 @@ public class WebTaskActivity extends Activity {
         apiKey = sp.getString(AlarmScheduler.KEY_API_KEY, "").trim();
         apiUrl = sp.getString(AlarmScheduler.KEY_API_URL, AlarmScheduler.DEFAULT_API_URL);
         apiModel = sp.getString(AlarmScheduler.KEY_API_MODEL, AlarmScheduler.DEFAULT_API_MODEL);
-        friendCount = sp.getInt(AlarmScheduler.KEY_FRIEND_COUNT, 0);
-        if (friendCount < 0) friendCount = 0;
-        if (friendCount > 100) friendCount = 100;
+        friendGapMs = sp.getInt(AlarmScheduler.KEY_SEND_GAP, 900);
+        if (friendGapMs < 300) friendGapMs = 300;
+        if (friendGapMs > 5000) friendGapMs = 5000;
 
         try {
             sparkJs = readAsset("spark_web.js");
@@ -528,12 +528,11 @@ public class WebTaskActivity extends Activity {
             JSONObject cfg = new JSONObject();
             cfg.put("message", message);
             cfg.put("maxFriends", 100);
-            cfg.put("expectedFriends", friendCount);
+            // v1.7：好友数量完全由自动识别决定，不再传 expectedFriends；只传好友间隔毫秒数
+            cfg.put("friendGapMs", friendGapMs);
             String code = "window.__SPARK_TASK__=" + cfg.toString() + ";\n" + sparkJs;
             webView.evaluateJavascript(code, null);
-            TaskLog.append(this, "已注入自动识别与发送脚本（仅识别一对一好友，群聊自动跳过"
-                    + (friendCount > 0 ? "；目标火花好友 " + friendCount + " 位，找齐后停止翻页）"
-                    : "；未设置好友总数，扫到列表底部）"));
+            TaskLog.append(this, "已注入自动识别与发送脚本（仅识别一对一好友，群聊自动跳过；自动统计人数，好友间隔 " + friendGapMs + " 毫秒）");
         } catch (Throwable t) {
             finishTask(false, "注入脚本失败：" + t.getMessage());
         }
@@ -641,6 +640,13 @@ public class WebTaskActivity extends Activity {
                     if (!finished) updateTaskProgress(percent, message);
                 }
             });
+        }
+
+        @JavascriptInterface
+        public void onFriends(final String json) {
+            try {
+                FriendStore.applyUpdate(getApplicationContext(), json);
+            } catch (Throwable ignored) {}
         }
 
         @JavascriptInterface

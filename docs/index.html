@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="canonical" href="https://dy-xuhuohua.chm666.top/">
-<title>dy-xuhuohua · 续火花助手 — 免无障碍的 Android 自动续火花工具</title>
-<meta name="description" content="dy-xuhuohua（续火花助手）是一款运行在 Android 上的本地自动化工具：免无障碍、App 内验证码登录、自动识别火花好友、跳过群聊、每日定时与锁屏执行。">
+<title>dy-xuhuohua · 续火花助手 — Android / Windows 双端自动续火花工具</title>
+<meta name="description" content="dy-xuhuohua（续火花助手）是一款运行在 Android 与 Windows 上的本地自动化工具：免无障碍、模拟真人网页操作、自动识别火花好友、跳过群聊、每日定时与锁屏执行。">
 <meta name="theme-color" content="#07080c">
 <meta property="og:title" content="dy-xuhuohua · 续火花助手">
 <meta property="og:description" content="免无障碍 · 本地登录 · 自动识别 · 跳过群聊 · 每日定时。让每一簇火花，都不缺席。">
 <meta property="og:type" content="website">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23101217'/%3E%3Cpath d='M35 7c1.5 8-2 12.5-6.5 17-4 4-8.5 8-9 15-2.6-2.2-4-5-4.7-8-4 4.3-6 9.3-5.3 14.8C10.7 54 18.5 60 29 60c11.7 0 20.7-8 21-19.5.3-9-5.6-16.2-10.2-21 1.2 4.4-.5 8-3 9.7.8-7.8-1.8-15.5-1.8-22.2Z' fill='%23ff7a18'/%3E%3Cpath d='M31.6 38c4 3.9 7.2 7.2 6.5 12.3-.6 4.2-4 6.9-8.2 6.9-4.8 0-8.4-3.2-8.2-7.7.2-3.5 2.2-6 4.7-8.2.2 2.4.9 3.7 2.2 4.3-.1-3 .9-5.3 3-7.6Z' fill='%23ffe18a'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="assets/app-icon.png">
 <script>document.documentElement.classList.add('js');</script>
 <style>
 /* ============================================================
@@ -101,11 +101,11 @@ button{font-family:inherit}
 .nav-shell{height:72px;display:flex;align-items:center;justify-content:space-between;gap:20px;position:relative}
 .brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--text);flex-shrink:0}
 .brand-mark{
-  width:38px;height:38px;border-radius:12px;background:#fff;
+  width:38px;height:38px;border-radius:12px;background:transparent;
   display:grid;place-items:center;overflow:hidden;
-  box-shadow:0 6px 22px rgba(255,122,24,.24),inset 0 0 0 1px rgba(0,0,0,.06);
+  box-shadow:0 6px 22px rgba(255,122,24,.24);
 }
-.brand-mark .flame-icon{width:31px;height:31px}
+.brand-mark .app-icon{width:100%;height:100%;display:block;border-radius:12px;object-fit:contain}
 .brand-text{display:flex;flex-direction:column;line-height:1.16}
 .brand-text strong{font-size:15px;letter-spacing:.01em;font-weight:700}
 .brand-text span{font-size:10.5px;color:var(--muted-2);letter-spacing:.08em}
@@ -258,8 +258,8 @@ button{font-family:inherit}
 .mock-appbar .more{margin-left:auto;width:25px;height:25px;border-radius:50%;background:#fff;display:grid;place-items:center;color:#6c7586;font-size:13px;font-weight:800;box-shadow:0 2px 7px rgba(20,30,60,.07)}
 .mock-blue{
   border-radius:21px;padding:14px 15px 13px;color:#fff;position:relative;overflow:hidden;
-  background:linear-gradient(140deg,#4b92ff 0%,#2f72f4 52%,#225ae3 100%);
-  box-shadow:0 12px 28px rgba(46,110,244,.3);
+  background:linear-gradient(140deg,#1fa85e 0%,#157a44 100%);
+  box-shadow:0 12px 28px rgba(23,166,90,.28);
 }
 .mock-blue::after{content:"";position:absolute;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.12);right:-62px;top:-76px}
 .mock-blue-top{display:flex;align-items:center;justify-content:space-between;font-size:9.5px;opacity:.92}
@@ -280,7 +280,7 @@ button{font-family:inherit}
 .mock-mini-txt{display:flex;flex-direction:column;gap:3px;min-width:0}
 .mock-mini strong{font-size:9.5px;font-weight:750;color:#1a2233;line-height:1.1;white-space:nowrap}
 .mock-mini-txt small{font-size:8px;color:#7b8496;white-space:nowrap}
-.mock-switch{margin-left:auto;width:22px;height:12px;border-radius:999px;background:#3d7ef7;position:relative;flex-shrink:0}
+.mock-switch{margin-left:auto;width:22px;height:12px;border-radius:999px;background:#17a65a;position:relative;flex-shrink:0}
 .mock-switch::after{content:"";position:absolute;top:2px;right:2px;width:8px;height:8px;border-radius:50%;background:#fff}
 .mock-panel{background:#fff;border-radius:17px;padding:11px 12px 12px;box-shadow:0 3px 12px rgba(20,30,60,.055);flex:1}
 .mock-panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
@@ -294,6 +294,22 @@ button{font-family:inherit}
 .mock-progress{height:5px;border-radius:999px;background:#edf0f5;overflow:hidden;margin-top:5px}
 .mock-progress span{display:block;width:100%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#3d7ef7,#62a2ff)}
 .mock-save{margin-top:auto;height:35px;border-radius:12px;background:#2f72f4;color:#fff;display:grid;place-items:center;font-size:10px;font-weight:750;box-shadow:0 7px 16px rgba(47,114,244,.25)}
+.mock-nova-title{font-size:23px;font-weight:800;letter-spacing:-.02em;color:#111513;line-height:1.1;padding:0 2px}
+.mock-hero{border-radius:19px;padding:12px 13px 13px;color:#fff;position:relative;overflow:hidden;background:linear-gradient(140deg,#1fa85e 0%,#157a44 100%);box-shadow:0 10px 24px rgba(23,166,90,.28)}
+.mock-hero-top{display:flex;align-items:flex-start;justify-content:space-between}
+.mock-hero-tag{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.2);font-size:8px;font-weight:700}
+.mock-hero-ring{width:52px;height:52px;border-radius:50%;border:4px solid #bdf6d4;background:rgba(255,255,255,.14);display:grid;place-items:center;color:#bdf6d4;margin-top:-4px;margin-right:-2px}
+.mock-hero-ring .icon{width:24px;height:24px}
+.mock-hero-title{font-size:25px;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin-top:2px}
+.mock-hero-sub{font-size:8.5px;opacity:.85;margin-top:5px;line-height:1.45}
+.mock-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.mock-stat{background:#fff;border-radius:15px;padding:9px 9px 8px;box-shadow:0 3px 10px rgba(20,30,60,.055);display:flex;flex-direction:column;gap:3px}
+.mock-stat strong{font-size:19px;font-weight:800;color:#111513;line-height:1;letter-spacing:-.02em}
+.mock-stat span{font-size:8px;color:#7b8496}
+.mock-nav{margin-top:auto;background:#fff;border-radius:19px;padding:7px 8px;display:flex;align-items:center;justify-content:space-around;box-shadow:0 4px 14px rgba(20,30,60,.08)}
+.mock-nav span{display:inline-flex;align-items:center;gap:4px;font-size:8.5px;color:#7b8496;font-weight:600;padding:5px 8px;border-radius:999px}
+.mock-nav span.active{background:#e5f6ec;color:#128b4a;font-weight:800}
+.mock-nav-dot{width:6px;height:6px;border-radius:50%;background:#17a65a}
 .float-card{
   position:absolute;z-index:4;display:flex;align-items:center;gap:10px;
   padding:11px 13px;border-radius:16px;
@@ -725,7 +741,7 @@ body.modal-open{overflow:hidden}
   .nav-shell{height:62px;gap:8px}
   .brand{gap:8px}
   .brand-mark{width:34px;height:34px;border-radius:10px}
-  .brand-mark .flame-icon{width:27px;height:27px}
+  .brand-mark .app-icon{border-radius:10px}
   .brand-text strong{font-size:14px}
   .brand-text span{display:none}
   .nav-actions{gap:6px}
@@ -905,7 +921,7 @@ body.modal-open{overflow:hidden}
 <header class="site-header" id="siteHeader">
   <div class="container nav-shell">
     <a class="brand" href="#top" aria-label="dy-xuhuohua 首页">
-      <span class="brand-mark" aria-hidden="true"><svg class="flame-icon"><use href="#i-flame"></use></svg></span>
+      <span class="brand-mark" aria-hidden="true"><img class="app-icon" src="assets/app-icon.png" width="38" height="38" alt="" decoding="async"></span>
       <span class="brand-text"><strong>dy-xuhuohua</strong><span>续火花助手</span></span>
     </a>
     <nav class="nav" id="siteNav" aria-label="主导航">
@@ -923,7 +939,7 @@ body.modal-open{overflow:hidden}
       <a class="nav-github" href="https://github.com/caihongmao-win11/dy-xuhuohua" target="_blank" rel="noopener" aria-label="在 GitHub 查看源码">
         <svg class="icon"><use href="#i-github"></use></svg><span>GitHub</span>
       </a>
-      <a class="nav-cta" href="#download">下载 v1.6</a>
+      <a class="nav-cta" href="#download">下载 v1.7</a>
       <button class="menu-toggle" id="menuToggle" type="button" aria-label="打开导航菜单" aria-controls="siteNav" aria-expanded="false">
         <svg class="icon"><use href="#i-menu"></use></svg>
       </button>
@@ -936,12 +952,12 @@ body.modal-open{overflow:hidden}
   <section class="hero" id="top">
     <div class="container hero-grid">
       <div class="hero-copy">
-        <div class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span>v1.6 已发布 · Android + Windows · GPL-3.0 开源</div>
+        <div class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span>v1.7 已发布 · Android / Windows 双端 · GPL-3.0 开源</div>
         <h1>让每一簇火花，<br><span class="gradient">都不缺席。</span></h1>
-        <p class="hero-lede"><strong>dy-xuhuohua（续火花助手）</strong>是一款运行在 Android 与 Windows 上的续火花小工具：在抖音官方网页版里<strong>模拟真人点击、输入和发送</strong>，不直接调用发消息接口，保留官方登录与风控链路，相对降低风控风险但不承诺不封号。v1.6 起应用内保留检查更新与更新日志展示，发现新版本后改为调用系统浏览器打开夸克网盘下载页，不再在应用内直接下载安装包。</p>
+        <p class="hero-lede"><strong>dy-xuhuohua（续火花助手）</strong>是一款运行在 Android 与 Windows 上的续火花小工具：在抖音官方网页版里<strong>模拟真人点击、输入和发送</strong>，不直接调用发消息接口，保留官方登录与风控链路，相对降低风控风险但不承诺不封号。v1.7 双端同步：Android 与 Windows 都换成 SukiSU 风格三页界面（续火花 / 好友 / 设置），默认跟随系统深浅色；翻页、打开会话、写入文案、发送确认全部「就绪即继续」，好友间隔可调（默认 0.9 秒）；不再需要填写火花好友总数——每次自动扫描到会话列表底部，按实际识别到的一对一火花好友人数发送，群聊自动跳过；「好友」页展示识别到的火花好友与每人发送状态。发现新版本后统一打开官网下载页，页面内可选夸克网盘或迅雷云盘（提取码 5e8n）。</p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#download">
-            <svg class="icon"><use href="#i-download"></use></svg>下载 v1.6
+            <svg class="icon"><use href="#i-download"></use></svg>下载 v1.7
           </a>
           <a class="btn btn-ghost" href="https://github.com/caihongmao-win11/dy-xuhuohua" target="_blank" rel="noopener">
             <svg class="icon"><use href="#i-github"></use></svg>查看源码
@@ -949,7 +965,7 @@ body.modal-open{overflow:hidden}
           <a class="hero-link" href="#quickstart">阅读使用教程<svg class="icon"><use href="#i-arrow"></use></svg></a>
         </div>
         <div class="hero-meta" aria-label="项目特性">
-          <span>Android 8.0+</span><i></i><span>Windows 10/11 x64</span><i></i><span>模拟真人网页操作</span><i></i><span>浅色 / 深色 / 跟随系统</span><i></i><span>Cookie 仅存本机</span>
+          <span>Android 8.0+</span><i></i><span>Windows 10/11 x64</span><i></i><span>模拟真人网页操作</span><i></i><span>默认跟随系统深浅色</span><i></i><span>Cookie 仅存本机</span>
         </div>
       </div>
 
@@ -978,37 +994,32 @@ body.modal-open{overflow:hidden}
             </div>
             <div class="mock-appbar">
               <span class="mock-logo" aria-hidden="true"><svg class="flame-icon"><use href="#i-flame"></use></svg></span>
-              <span class="who"><strong>续火花助手</strong><small>v1.6 · 本地自动化</small></span>
-              <span class="more" aria-hidden="true">···</span>
+              <span class="who"><strong>抖音网页版</strong><small>续火花 · v1.7</small></span>
+              <span class="more" aria-hidden="true">⚙</span>
             </div>
-            <div class="mock-blue">
-              <div class="mock-blue-top"><span>今日任务</span><span class="mock-pill"><i></i>已登录</span></div>
-              <div class="mock-big"><strong>27</strong><span>位一对一火花好友<br>已识别</span></div>
-              <div class="mock-split">
-                <div><span>发送时间</span><strong>22:30</strong></div>
-                <div><span>随机延迟</span><strong>0–180<small>min</small></strong></div>
-              </div>
+            <div class="mock-nova-title">续火花</div>
+            <div class="mock-hero">
+              <div class="mock-hero-top"><span class="mock-hero-tag">自动任务 · 已开启</span><span class="mock-hero-ring"><svg class="icon"><use href="#i-check"></use></svg></span></div>
+              <div class="mock-hero-title">已就绪</div>
+              <div class="mock-hero-sub">下次自动发送 22:30 · 已识别 27 位火花好友</div>
             </div>
-            <div class="mock-grid2">
-              <div class="mock-mini">
-                <span class="mock-mini-icon"><svg class="icon"><use href="#i-clock"></use></svg></span>
-                <span class="mock-mini-txt"><strong>自动发送</strong><small>每日定时</small></span>
-                <span class="mock-switch" aria-hidden="true"></span>
-              </div>
-              <div class="mock-mini">
-                <span class="mock-mini-icon orange"><svg class="icon"><use href="#i-shield"></use></svg></span>
-                <span class="mock-mini-txt"><strong>跳过群聊</strong><small>安全过滤</small></span>
-                <span class="mock-switch" aria-hidden="true"></span>
-              </div>
+            <div class="mock-stats">
+              <div class="mock-stat"><strong>27</strong><span>火花好友</span></div>
+              <div class="mock-stat"><strong>27</strong><span>本轮已续</span></div>
+              <div class="mock-stat"><strong>128</strong><span>最高连火</span></div>
             </div>
             <div class="mock-panel">
-              <div class="mock-panel-head"><span>最近一次任务</span><span class="mock-ok">已完成</span></div>
-              <div class="mock-log"><i></i><span>扫描会话列表</span><em>27 位好友</em></div>
-              <div class="mock-log"><i class="amber"></i><span>过滤群聊会话</span><em>已跳过 02</em></div>
-              <div class="mock-log"><i class="green"></i><span>发送今日问候</span><em>27 / 27</em></div>
-              <div class="mock-progress"><span></span></div>
+              <div class="mock-panel-head"><span>续火花信息</span><span class="mock-ok">已登录</span></div>
+              <div class="mock-log"><i class="green"></i><span>登录状态</span><em>已登录</em></div>
+              <div class="mock-log"><i></i><span>下次自动发送</span><em>明日 22:30</em></div>
+              <div class="mock-log"><i class="green"></i><span>上次执行结果</span><em>成功 27 位</em></div>
             </div>
             <div class="mock-save">保存设置</div>
+            <div class="mock-nav">
+              <span class="active"><i class="mock-nav-dot"></i>续火花</span>
+              <span>好友</span>
+              <span>设置</span>
+            </div>
           </div>
         </div>
 
@@ -1105,7 +1116,7 @@ body.modal-open{overflow:hidden}
           <div class="f-index">06 / FULL SCAN</div>
           <div class="f-icon"><svg class="icon"><use href="#i-layers"></use></svg></div>
           <h3>完整滚动与懒加载</h3>
-          <p>支持虚拟列表、滚轮事件与持续触发加载，最多 180 页；也可设置 0–100 位火花好友总数，找齐即停。</p>
+          <p>支持虚拟列表、滚轮事件与持续触发加载，最多 180 页；每次都扫到列表底部并按实际识别的火花好友人数发送，无需手动填写总数。</p>
         </article>
 
         <article class="feature-card reveal">
@@ -1119,14 +1130,14 @@ body.modal-open{overflow:hidden}
           <div class="f-index">08 / DARK MODE</div>
           <div class="f-icon"><svg class="flame-icon" style="width:22px;height:22px"><use href="#i-flame"></use></svg></div>
           <h3>双端深色模式</h3>
-          <p>Android 与 Windows 都支持「跟随系统 / 浅色 / 深色」三种主题，在设置里一键切换；应用图标改为圆角设计，Android 简介页火苗抠成透明底，深色下不再突兀。</p>
+          <p>Android 与 Windows 都采用 SukiSU 风格界面，支持「跟随系统 / 浅色 / 深色」三种主题，在设置里一键切换；深色为纯黑背景 + 深灰圆角卡片 + 绿色主状态卡与绿色开关，浅色为浅灰绿背景 + 白色卡片。</p>
         </article>
 
         <article class="feature-card medium reveal">
           <div class="f-index">09 / IN-APP UPDATE</div>
           <div class="f-icon blue"><svg class="icon"><use href="#i-download"></use></svg></div>
-          <h3>应用内检查更新，浏览器跳转夸克网盘下载</h3>
-          <p>更新日志只显示 Release 的「### 新增」分节并自动按平台过滤，Android / Windows 各看各的；发现新版本后点击更新，会调用系统默认浏览器打开夸克网盘下载页，不再在应用内直接下载安装包。</p>
+          <h3>应用内检查更新，浏览器跳转官网下载页</h3>
+          <p>更新日志只显示 Release 的「### 新增」分节并自动按平台过滤，Android / Windows 各看各的；发现新版本后点击更新，会调用系统默认浏览器打开官网下载页 <code>dy-xuhuohua.chm666.top/#download</code>，在页面里选择夸克或迅雷网盘下载，不再在应用内直接下载安装包。</p>
         </article>
 
         <article class="feature-card wide reveal">
@@ -1139,18 +1150,18 @@ body.modal-open{overflow:hidden}
           <div class="scan-mock" aria-hidden="true">
             <div class="scan-row">
               <span class="avatar avatar-a">A</span>
-              <span class="scan-meta"><strong>Android v1.6</strong><span>APK · versionCode 7</span></span>
-              <span class="streak">液态玻璃导航</span>
+              <span class="scan-meta"><strong>Android v1.7</strong><span>APK · versionCode 9 · 更快 · 自动统计人数</span></span>
+              <span class="streak">三页 · 续火花 / 好友 / 设置</span>
             </div>
             <div class="scan-row">
               <span class="avatar avatar-b">W</span>
-              <span class="scan-meta"><strong>Windows v1.6</strong><span>开机自启 · 托盘常驻 · 原生通知</span></span>
-              <span class="streak">同版本发布</span>
+              <span class="scan-meta"><strong>Windows v1.7</strong><span>单文件 exe · 三页界面 · 更快 · 好友页</span></span>
+              <span class="streak">三页 · 续火花 / 好友 / 设置</span>
             </div>
             <div class="scan-row">
               <span class="avatar avatar-c">月</span>
-              <span class="scan-meta"><strong>深色模式</strong><span>跟随系统 / 浅色 / 深色</span></span>
-              <span class="streak">双端支持</span>
+              <span class="scan-meta"><strong>默认跟随系统</strong><span>浅色 / 深色 / 跟随系统</span></span>
+              <span class="streak">绿色主状态卡</span>
             </div>
           </div>
         </article>
@@ -1159,7 +1170,7 @@ body.modal-open{overflow:hidden}
           <div class="f-index">11 / LIQUID GLASS</div>
           <div class="f-icon blue"><svg class="icon"><use href="#i-sparkles"></use></svg></div>
           <h3>液态玻璃导航</h3>
-          <p>Android 端使用原生 View 自研液态玻璃底部导航栏：胶囊底栏、背景模糊与折射（Android 13+ AGSL，低版本磨砂降级）、液滴指示器滑动回弹、边缘高光与按压形变；设置中带独立开关，关闭后回退 HyperOS / MIUIX 底栏。</p>
+          <p>Android 端使用原生 View 自研液态玻璃底部导航栏：胶囊底栏、背景模糊与折射（Android 13+ AGSL，低版本磨砂降级）、液滴指示器滑动回弹、边缘高光与按压形变；支持「续火花 / 好友 / 设置」三项；设置中带独立开关，关闭后回退常规底栏。Windows 端为底部胶囊导航栏。</p>
         </article>
 
         <article class="feature-card half reveal">
@@ -1238,8 +1249,8 @@ body.modal-open{overflow:hidden}
             <span class="step-icon"><svg class="icon"><use href="#i-download"></use></svg></span>
           </div>
           <h3>安装并登录</h3>
-          <p>从夸克网盘下载 v1.6 APK 安装到 Android 8.0+ 手机，或下载 Windows 单文件 exe 在 Windows 10/11 x64 运行；Android 输入手机号与短信验证码登录，Windows 在内嵌 Edge 浏览器中登录抖音网页版。首次打开可在设置中选择深色模式与液态玻璃导航栏；需要更换账号时，可在 Android 设置页「账号与登录」或 Windows 侧栏「退出登录」清除本机登录状态。</p>
-          <div class="step-tags"><span class="tag">Android 8.0+</span><span class="tag">Windows 10/11</span><span class="tag">浅色 / 深色</span><span class="tag">轻量 APK</span></div>
+          <p>从官网下载页或夸克 / 迅雷网盘下载 v1.7 APK 安装到 Android 8.0+ 手机，或下载 Windows 单文件 exe（v1.7）在 Windows 10/11 x64 运行；Android 输入手机号与短信验证码登录，Windows 在内嵌 Edge 浏览器中登录抖音网页版。双端默认跟随系统深浅色（深色为纯黑底 + 深灰圆角卡片 + 绿色主状态卡与绿色开关），底部为「续火花 / 好友 / 设置」三页，执行一次续火花后「好友」页会列出火花好友与发送状态；可在设置中切换主题 / 玻璃导航栏。需要更换账号时，可在 Android 设置页「账号与登录」或 Windows「续火花」页的账号与登录卡片清除本机登录状态。</p>
+          <div class="step-tags"><span class="tag">Android 8.0+</span><span class="tag">Windows 10/11</span><span class="tag">跟随系统深浅色</span><span class="tag">轻量 APK</span></div>
         </article>
         <article class="step-card reveal">
           <div class="step-top">
@@ -1247,7 +1258,7 @@ body.modal-open{overflow:hidden}
             <span class="step-icon"><svg class="icon"><use href="#i-shield"></use></svg></span>
           </div>
           <h3>配置并授权</h3>
-          <p>设置火花好友总数、本地文案或 AI 文案；按引导开启「后台弹出页面 / 显示在其他应用上层」、精确闹钟、电池优化无限制与通知权限。Windows 版可在侧栏开启「开机自动启动」与「关闭 / 最小化到托盘」，关闭窗口后仍后台常驻、到点照常执行。</p>
+          <p>设置本地文案或 AI 文案、发送时间与好友间隔（默认 0.9 秒）；火花好友数量自动统计，无需手动填写；按引导开启「后台弹出页面 / 显示在其他应用上层」、精确闹钟、电池优化无限制与通知权限。Windows 版可在「设置 → 后台运行与通知」开启「开机自动启动」与「关闭 / 最小化到托盘」，关闭窗口后仍后台常驻、到点照常执行。</p>
           <div class="step-tags"><span class="tag">悬浮窗</span><span class="tag">精确闹钟</span><span class="tag">开机自启</span><span class="tag">托盘常驻</span></div>
         </article>
         <article class="step-card reveal">
@@ -1255,14 +1266,17 @@ body.modal-open{overflow:hidden}
             <span class="step-no">STEP 03</span>
             <span class="step-icon"><svg class="icon"><use href="#i-check"></use></svg></span>
           </div>
-          <h3>保存并立即测试</h3>
-          <p>先点击「立即测试」，确认日志显示识别好友并发送成功，再开启「启用每日自动发送」，设置发送时间与随机延迟并保存。</p>
-          <div class="step-tags"><span class="tag">立即测试</span><span class="tag">每日定时</span><span class="tag">查看日志</span></div>
+          <h3>保存并立即续火花</h3>
+          <p>先点击「立即续火花」，确认日志显示识别好友并发送成功，再开启「启用每日自动发送」，设置发送时间与随机延迟并保存；执行完成后「好友」页可查看本轮火花好友与发送状态。</p>
+          <div class="step-tags"><span class="tag">立即续火花</span><span class="tag">每日定时</span><span class="tag">好友列表</span></div>
         </article>
       </div>
       <div class="quick-actions reveal">
         <a class="btn btn-primary" href="https://pan.quark.cn/s/b5bf6b6afeed" target="_blank" rel="noopener">
-          <svg class="icon"><use href="#i-download"></use></svg>下载 v1.6 APK / Windows 版
+          <svg class="icon"><use href="#i-download"></use></svg>夸克网盘下载 v1.7（APK / Windows x64）
+        </a>
+        <a class="btn btn-ghost" href="https://pan.xunlei.com/s/VP9h5ISw3VJ7NQK4aSjcLB6GA1?pwd=5e8n#" target="_blank" rel="noopener">
+          <svg class="icon"><use href="#i-download"></use></svg>迅雷云盘下载 v1.7（提取码 5e8n）
         </a>
         <a class="btn btn-ghost" href="https://github.com/caihongmao-win11/dy-xuhuohua/blob/main/%E7%BB%AD%E7%81%AB%E8%8A%B1%E5%8A%A9%E6%89%8B-%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">
           查看完整使用说明<svg class="icon"><use href="#i-arrow"></use></svg>
@@ -1279,19 +1293,22 @@ body.modal-open{overflow:hidden}
         <div class="download-grid">
           <div class="download-copy">
             <div class="kicker">LATEST RELEASE</div>
-            <h2><em>v1.6</em> · 更新改为浏览器跳转夸克网盘。</h2>
-            <p>本版最核心的变化是更新方式的调整：保留应用内检查更新、版本信息与更新日志展示，但不再在应用内下载 APK / EXE；发现新版本后点击更新，Android 会调用系统浏览器、Windows 会调用系统默认浏览器打开夸克网盘下载页。官网补回 canonical 规范链接，并同步更新文档说明。</p>
+            <h2><em>v1.7</em> · 双端全新界面，更快，自动统计火花好友。</h2>
+            <p>Android 与 Windows 双端同版本发布：Windows 端也换成 SukiSU 风格三页界面（续火花 / 好友 / 设置），默认跟随系统深浅色；双端翻页、打开会话、校验标题、写入文案、发送确认全部改为「就绪即继续」，不再固定干等；好友之间的停顿可调（默认 0.9 秒，0.3–5 秒）；不再需要填写「火花好友总数」，每次都扫描到会话列表底部，按实际识别到的一对一火花好友人数发送（群聊自动跳过、不计数）；修复会话列表懒加载时漏识别好友的问题。检查更新统一改为打开官网下载页，页面内可选夸克或迅雷网盘。</p>
             <div class="release-bullets" aria-label="版本亮点">
-              <span><i></i>应用内保留检查更新与更新日志</span>
-              <span><i></i>Android 调用系统浏览器跳转夸克网盘</span>
-              <span><i></i>Windows 调用默认浏览器跳转夸克网盘</span>
-              <span><i></i>不再在应用内下载 APK / EXE</span>
-              <span><i></i>官网补回 canonical 规范链接</span>
-              <span><i></i>同步更新 README / 使用说明</span>
+              <span><i></i>Windows 端全新三页界面，与 Android 风格统一</span>
+              <span><i></i>双端速度更快：条件就绪即继续，不再固定干等</span>
+              <span><i></i>好友间隔可调：默认 0.9 秒（0.3–5 秒）</span>
+              <span><i></i>自动统计火花好友，新增「好友」页与逐人发送状态</span>
+              <span><i></i>识别更准：修复懒加载提前结束导致的漏识别</span>
+              <span><i></i>检查更新统一打开官网下载页</span>
             </div>
             <div class="download-actions">
               <a class="btn btn-primary" href="https://pan.quark.cn/s/b5bf6b6afeed" target="_blank" rel="noopener">
-                <svg class="icon"><use href="#i-download"></use></svg>前往夸克网盘下载 v1.6
+                <svg class="icon"><use href="#i-download"></use></svg>夸克网盘下载 v1.7（Android + Windows）
+              </a>
+              <a class="btn btn-primary" href="https://pan.xunlei.com/s/VP9h5ISw3VJ7NQK4aSjcLB6GA1?pwd=5e8n#" target="_blank" rel="noopener">
+                <svg class="icon"><use href="#i-download"></use></svg>迅雷云盘下载 v1.7（提取码 5e8n）
               </a>
               <a class="btn btn-ghost" href="https://github.com/caihongmao-win11/dy-xuhuohua" target="_blank" rel="noopener">
                 <svg class="icon"><use href="#i-code"></use></svg>浏览源码
@@ -1307,16 +1324,16 @@ body.modal-open{overflow:hidden}
 
           <div class="spec-panel" aria-label="版本规格">
             <div class="spec-head">
-              <div class="spec-version"><span class="badge">v1.6</span><strong>续火花助手</strong></div>
+              <div class="spec-version"><span class="badge">v1.7</span><strong>续火花助手</strong></div>
               <span class="spec-latest"><i></i>Latest</span>
             </div>
             <div class="spec-row"><span>应用包名</span><strong>com.rainbowcat.dyxuhuohua</strong></div>
-            <div class="spec-row"><span>支持平台</span><strong>Android 8.0+ · Windows 10/11 x64</strong></div>
+            <div class="spec-row"><span>支持平台</span><strong>Android 8.0+（v1.7）· Windows 10/11 x64（v1.7）</strong></div>
             <div class="spec-row"><span>最低系统</span><strong>Android 8.0 · API 26</strong></div>
             <div class="spec-row"><span>目标 SDK</span><strong>Android 14 · API 34</strong></div>
-            <div class="spec-row"><span>APK 大小</span><strong>约 240 KB（versionCode 7）</strong></div>
-            <div class="spec-row"><span>Windows 版</span><strong>单文件 exe · 约 70 MB</strong></div>
-            <div class="spec-row"><span>签名方案</span><strong>v2 · 与 v1.2 同签名</strong></div>
+            <div class="spec-row"><span>APK 大小</span><strong>约 250 KB（Android v1.7 · versionCode 9）</strong></div>
+            <div class="spec-row"><span>Windows 版</span><strong>单文件 exe · 约 70 MB（v1.7 · 1.7.0.0）</strong></div>
+            <div class="spec-row"><span>签名方案</span><strong>v2 · 与 v1.2 同签名，可覆盖升级</strong></div>
             <div class="spec-row"><span>开源许可</span><strong>GNU GPL v3.0</strong></div>
           </div>
         </div>
@@ -1350,7 +1367,7 @@ body.modal-open{overflow:hidden}
             <span class="faq-icon" aria-hidden="true"><svg class="icon"><use href="#i-chevron"></use></svg></span>
           </button>
           <div class="faq-a" id="faq-a2" role="region" aria-labelledby="faq-q2">
-            <div class="faq-a-inner"><p>App 会通过标题后缀、群聊 DOM 属性和群聊头像结构多重过滤，群聊不识别、不计数、不发送；打开会话后还会校验聊天标题一致，并通过发送前的群聊安全闸。平台页面结构若发生变化可能影响识别，因此首次使用请先点击「立即测试」并检查日志。</p></div>
+            <div class="faq-a-inner"><p>App 会通过标题后缀、群聊 DOM 属性和群聊头像结构多重过滤，群聊不识别、不计数、不发送；打开会话后还会校验聊天标题一致，并通过发送前的群聊安全闸。平台页面结构若发生变化可能影响识别，因此首次使用请先点击「立即续火花」并检查日志与「好友」列表。</p></div>
           </div>
         </div>
 
@@ -1376,11 +1393,11 @@ body.modal-open{overflow:hidden}
 
         <div class="faq-item">
           <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a5" id="faq-q5">
-            <span class="q-text"><span class="q-index">05</span>为什么建议先点「立即测试」？</span>
+            <span class="q-text"><span class="q-index">05</span>为什么建议先点「立即续火花」？</span>
             <span class="faq-icon" aria-hidden="true"><svg class="icon"><use href="#i-chevron"></use></svg></span>
           </button>
           <div class="faq-a" id="faq-a5" role="region" aria-labelledby="faq-q5">
-            <div class="faq-a-inner"><p>立即测试可以马上确认登录状态有效、能识别到你的火花好友、群聊被正确跳过并完成发送。确认日志正常后，再依赖每日定时任务会更稳妥。</p></div>
+            <div class="faq-a-inner"><p>立即续火花可以马上确认登录状态有效、能识别到你的火花好友、群聊被正确跳过并完成发送。确认日志正常后，再依赖每日定时任务会更稳妥。</p></div>
           </div>
         </div>
 
@@ -1475,7 +1492,7 @@ body.modal-open{overflow:hidden}
     <div class="footer-grid">
       <div class="footer-brand">
         <a class="brand" href="#top" aria-label="回到首页">
-          <span class="brand-mark" aria-hidden="true"><svg class="flame-icon"><use href="#i-flame"></use></svg></span>
+          <span class="brand-mark" aria-hidden="true"><img class="app-icon" src="assets/app-icon.png" width="38" height="38" alt="" loading="lazy" decoding="async"></span>
           <span class="brand-text"><strong>dy-xuhuohua</strong><span>续火花助手</span></span>
         </a>
         <p>模拟真人网页操作 · 本地登录 · 自动识别 · 跳过群聊 · 每日定时。<br>一个为 Android 与 Windows 打造的本地开源小工具。</p>
@@ -1483,7 +1500,8 @@ body.modal-open{overflow:hidden}
       <div class="footer-col">
         <h5>项目</h5>
         <a href="https://github.com/caihongmao-win11/dy-xuhuohua" target="_blank" rel="noopener">GitHub 仓库</a>
-        <a href="https://pan.quark.cn/s/b5bf6b6afeed" target="_blank" rel="noopener">夸克网盘下载</a>
+        <a href="https://pan.quark.cn/s/b5bf6b6afeed" target="_blank" rel="noopener">夸克网盘下载 v1.7</a>
+        <a href="https://pan.xunlei.com/s/VP9h5ISw3VJ7NQK4aSjcLB6GA1?pwd=5e8n#" target="_blank" rel="noopener">迅雷云盘下载 v1.7（提取码 5e8n）</a>
         <a href="https://github.com/caihongmao-win11/dy-xuhuohua/issues" target="_blank" rel="noopener">问题反馈</a>
         <a href="#support">赞赏支持</a>
         <a href="https://v.douyin.com/VdndDerqsF4/" target="_blank" rel="noopener">作者抖音主页</a>

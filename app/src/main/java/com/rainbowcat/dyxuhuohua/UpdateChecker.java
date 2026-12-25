@@ -29,10 +29,12 @@ public class UpdateChecker {
     public static final String REPO = "caihongmao-win11/dy-xuhuohua";
     public static final String API_URL = "https://api.github.com/repos/" + REPO + "/releases/latest";
     public static final String RELEASES_URL = "https://github.com/" + REPO + "/releases/latest";
-    /** 更新下载入口：夸克网盘分享链接（v1.6 起不再在应用内下载，改为浏览器打开）。 */
+    /** 更新下载入口：官网下载页（v1.7 起不再跳转网盘，统一在官网下载页选择夸克/迅雷）。 */
+    public static final String DOWNLOAD_PAGE_URL = "https://dy-xuhuohua.chm666.top/#download";
+    /** 旧版夸克网盘链接，仅保留兼容。 */
     public static final String QUARK_DOWNLOAD_URL = "https://pan.quark.cn/s/b5bf6b6afeed";
     public static final String REPO_URL = "https://github.com/" + REPO;
-    public static final String SITE_URL = "https://caihongmao-win11.github.io/dy-xuhuohua/";
+    public static final String SITE_URL = "https://dy-xuhuohua.chm666.top/";
     public static final String AUTHOR_NAME = "彩虹猫-win11";
     public static final String AUTHOR_URL = "https://github.com/caihongmao-win11";
     public static final String DOUYIN_URL = "https://v.douyin.com/VdndDerqsF4/";
@@ -89,9 +91,9 @@ public class UpdateChecker {
     public static String currentVersionName(Context ctx) {
         try {
             PackageInfo info = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
-            return info.versionName == null ? "1.6" : info.versionName;
+            return info.versionName == null ? "1.7" : info.versionName;
         } catch (Throwable t) {
-            return "1.6";
+            return "1.7";
         }
     }
 
@@ -101,7 +103,7 @@ public class UpdateChecker {
             if (android.os.Build.VERSION.SDK_INT >= 28) return (int) info.getLongVersionCode();
             return info.versionCode;
         } catch (Throwable t) {
-            return 6;
+            return 9;
         }
     }
 

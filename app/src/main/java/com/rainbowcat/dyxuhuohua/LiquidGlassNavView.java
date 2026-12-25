@@ -23,7 +23,7 @@ import android.view.ViewConfiguration;
 import android.view.ViewTreeObserver;
 
 /**
- * 原生 View 自研的液态玻璃底部导航栏：
+ * 原生 View 自研的液态玻璃底部导航栏（v1.7 起支持 3 个 Tab：续火花 / 好友 / 设置）：
  * 玻璃胶囊、背景模糊与圆角折射/色散（Android 13+ AGSL RuntimeShader，低版本磨砂降级）、
  * 液滴选中指示器滑动回弹、边缘高光、按压形变与手势拖拽切换。
  * 不依赖 Compose / Miuix 或任何第三方库。
@@ -37,7 +37,17 @@ public class LiquidGlassNavView extends View {
     private final int colorPrimary;
     private final int colorUnselected;
     private final boolean dark;
+    private final int colorGlassTop;
+    private final int colorGlassMid;
+    private final int colorGlassBottom;
+    private final int colorIndTop;
+    private final int colorIndMid;
+    private final int colorIndBottom;
+    private final int colorFallbackBg;
     private static final int C_BADGE = 0xFFFF5A5F;
+    /** v1.7：底部导航固定 3 个 Tab —— 续火花、好友、设置。 */
+    private static final int TAB_COUNT = 3;
+    private static final String[] TAB_LABELS = new String[]{"续火花", "好友", "设置"};
 
     private static final String AGSL_SRC =
             "uniform shader content;\n" +
@@ -65,7 +75,7 @@ public class LiquidGlassNavView extends View {
             "    float rr = float(content.eval(uv - off * (0.32 + dispersion)).r);\n" +
             "    float bb = float(content.eval(uv - off * (0.32 - dispersion)).b);\n" +
             "    float3 col = float3(rr, base.g, bb);\n" +
-            "    col = mix(col, mix(float3(1.0, 1.0, 1.0), float3(0.10, 0.13, 0.18), darkMode), 0.72);\n" +
+            "    col = mix(col, mix(float3(1.0, 1.0, 1.0), float3(0.11, 0.11, 0.12), darkMode), 0.72);\n" +
             "    float light = 1.0 - fragCoord.y / max(size.y, 1.0);\n" +
             "    col += mix(float3(0.02, 0.035, 0.06), float3(0.0, 0.0, 0.0), darkMode) * light;\n" +
             "    col += float3(0.9, 0.97, 1.0) * edge * edge * mix(0.10, 0.15, darkMode);\n" +
@@ -84,8 +94,7 @@ public class LiquidGlassNavView extends View {
     private final Path capsulePath = new Path();
     private final RectF indicatorRect = new RectF();
 
-    private Drawable homeIcon;
-    private Drawable settingsIcon;
+    private final Drawable[] tabIcons = new Drawable[TAB_COUNT];
 
     private int selectedIndex = 0;
     private boolean badgeVisible = false;
@@ -148,15 +157,24 @@ public class LiquidGlassNavView extends View {
         UiTheme.Palette palette = UiTheme.palette(context);
         dark = UiTheme.isDark(context);
         colorPrimary = palette.primary;
-        colorUnselected = dark ? 0xFF9AA3B2 : 0xFF707783;
+        colorUnselected = palette.navUnselected;
+        colorGlassTop = palette.glassTop;
+        colorGlassMid = palette.glassMid;
+        colorGlassBottom = palette.glassBottom;
+        colorIndTop = palette.indTop;
+        colorIndMid = palette.indMid;
+        colorIndBottom = palette.indBottom;
+        colorFallbackBg = palette.card;
         touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         setLayerType(LAYER_TYPE_HARDWARE, null);
         setFocusable(true);
         setClickable(true);
-        setContentDescription("底部导航：首页、设置");
+        setContentDescription("底部导航：续火花、好友、设置");
+        int[] iconRes = new int[]{R.drawable.ic_home, R.drawable.ic_group, R.drawable.ic_settings};
         try {
-            homeIcon = context.getResources().getDrawable(R.drawable.ic_home, context.getTheme()).mutate();
-            settingsIcon = context.getResources().getDrawable(R.drawable.ic_settings, context.getTheme()).mutate();
+            for (int i = 0; i < TAB_COUNT; i++) {
+                tabIcons[i] = context.getResources().getDrawable(iconRes[i], context.getTheme()).mutate();
+            }
         } catch (Throwable ignored) {}
         textPaint.setTextAlign(Paint.Align.CENTER);
         textPaint.setTypeface(Typeface.DEFAULT);
@@ -204,7 +222,7 @@ public class LiquidGlassNavView extends View {
     }
 
     public void setSelectedIndex(int index, boolean animate) {
-        if (index < 0 || index >= 2) return;
+        if (index < 0 || index >= TAB_COUNT) return;
         selectedIndex = index;
         if (getWidth() <= 0 || capsule.width() <= 0f) {
             pendingIndicatorInit = true;
@@ -239,7 +257,7 @@ public class LiquidGlassNavView extends View {
     }
 
     private float slotCenter(int index) {
-        return capsule.left + capsule.width() * (index == 0 ? 0.25f : 0.75f);
+        return capsule.left + capsule.width() * ((index + 0.5f) / TAB_COUNT);
     }
 
     @Override
@@ -261,7 +279,7 @@ public class LiquidGlassNavView extends View {
         float r = Math.min(capsule.height() * 0.5f, dp(30));
         capsulePath.reset();
         capsulePath.addRoundRect(capsule, r, r, Path.Direction.CW);
-        pillW = capsule.width() * 0.5f - dp(10);
+        pillW = capsule.width() / TAB_COUNT - dp(10);
         pillH = capsule.height() - dp(12);
         float center = slotCenter(selectedIndex);
         float targetL = center - pillW * 0.5f;
@@ -321,7 +339,12 @@ public class LiquidGlassNavView extends View {
     }
 
     private int nearestTab(float x) {
-        return x < capsule.centerX() ? 0 : 1;
+        if (capsule.width() <= 0f) return 0;
+        float slot = capsule.width() / TAB_COUNT;
+        int idx = (int) Math.floor((x - capsule.left) / slot);
+        if (idx < 0) idx = 0;
+        if (idx >= TAB_COUNT) idx = TAB_COUNT - 1;
+        return idx;
     }
 
     @Override
@@ -468,12 +491,11 @@ public class LiquidGlassNavView extends View {
             canvas.drawBitmap(blurredBitmap, null,
                     new RectF(0, 0, getWidth(), getHeight()), bitmapPaint);
         } else {
-            canvas.drawColor(dark ? 0xFF1A1F28 : 0xFFEAF1FA);
+            canvas.drawColor(colorFallbackBg);
         }
         paint.setStyle(Paint.Style.FILL);
         paint.setShader(new LinearGradient(0, capsule.top, 0, capsule.bottom,
-                dark ? new int[]{0xE61E2530, 0xCC232B38, 0xC2242D3B}
-                        : new int[]{0xD9FFFFFF, 0xCCF3F8FF, 0xC2E9F2FF},
+                new int[]{colorGlassTop, colorGlassMid, colorGlassBottom},
                 new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRect(capsule, paint);
         paint.setShader(null);
@@ -521,7 +543,7 @@ public class LiquidGlassNavView extends View {
         indicatorRect.set(left, top + inset, right, bottom - inset);
         float r = indicatorRect.height() * 0.5f;
 
-        // 柔和蓝色光晕
+        // 柔和主色光晕
         paint.setStyle(Paint.Style.FILL);
         paint.setShader(null);
         paint.setColor((int) (0x20 + 0x18 * press) * 0x1000000 + (colorPrimary & 0xFFFFFF));
@@ -530,8 +552,7 @@ public class LiquidGlassNavView extends View {
 
         // 液滴胶囊主体
         paint.setShader(new LinearGradient(0, indicatorRect.top, 0, indicatorRect.bottom,
-                dark ? new int[]{0xF53A465A, 0xE8344052, 0xD92C3645}
-                        : new int[]{0xF5FFFFFF, 0xE8EAF3FF, 0xD9DCEAFF},
+                new int[]{colorIndTop, colorIndMid, colorIndBottom},
                 new float[]{0f, 0.58f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(indicatorRect, r, r, paint);
         paint.setShader(null);
@@ -549,20 +570,20 @@ public class LiquidGlassNavView extends View {
     }
 
     private void drawTabs(Canvas canvas) {
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < TAB_COUNT; i++) {
             boolean selected = i == selectedIndex;
             int color = selected ? colorPrimary : colorUnselected;
             float cx = slotCenter(i);
             float iconCy = capsule.centerY() - dp(8);
             float iconSize = dp(21);
-            Drawable icon = i == 0 ? homeIcon : settingsIcon;
+            Drawable icon = tabIcons[i];
             if (icon != null) {
                 int b = (int) (iconSize * 0.5f);
                 icon.setBounds((int) cx - b, (int) iconCy - b, (int) cx + b, (int) iconCy + b);
                 icon.setColorFilter(color, PorterDuff.Mode.SRC_IN);
                 icon.draw(canvas);
             }
-            if (i == 1 && badgeVisible) {
+            if (i == TAB_COUNT - 1 && badgeVisible) {
                 paint.setStyle(Paint.Style.FILL);
                 paint.setShader(null);
                 paint.setColor(C_BADGE);
@@ -573,7 +594,7 @@ public class LiquidGlassNavView extends View {
             textPaint.setTextSize(11f * scaledDensity);
             textPaint.setColor(color);
             textPaint.setTypeface(selected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-            String label = i == 0 ? "首页" : "设置";
+            String label = TAB_LABELS[i];
             Paint.FontMetrics fm = textPaint.getFontMetrics();
             float baseline = capsule.centerY() + dp(11) - (fm.ascent + fm.descent) * 0.5f;
             canvas.drawText(label, cx, baseline, textPaint);
@@ -607,7 +628,7 @@ public class LiquidGlassNavView extends View {
         if (backdropBitmap == null || blurredBitmap == null || pixels == null) return;
         try {
             Canvas c = new Canvas(backdropBitmap);
-            c.drawColor(dark ? 0xFF0F1218 : 0xFFF5F6F8);
+            c.drawColor(UiTheme.palette(getContext()).bg);
             if (backdropSource != null && backdropSource.getWidth() > 0 && backdropSource.getHeight() > 0) {
                 int[] navLoc = new int[2];
                 int[] srcLoc = new int[2];
@@ -624,7 +645,7 @@ public class LiquidGlassNavView extends View {
             boxBlur(pixels, bw, bh, Math.max(2, Math.round(BLUR_RADIUS)));
             blurredBitmap.setPixels(pixels, 0, bw, 0, 0, bw, bh);
         } catch (Throwable t) {
-            try { blurredBitmap.eraseColor(dark ? 0xFF1A1F28 : 0xFFEAF1FA); } catch (Throwable ignored) {}
+            try { blurredBitmap.eraseColor(colorFallbackBg); } catch (Throwable ignored) {}
         }
     }
 
